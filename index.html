@@ -155,8 +155,8 @@ window.TG_instagram=async function(){
   var st=(await sb.rpc('ig_status')).data||{};
   var info=st.conectado?'<div style="background:#E8F8F0;color:#0B7A4B;border-radius:12px;padding:12px;font-size:14px;margin-top:10px">✅ Conectado ao <b>@'+esc(st.username||'')+'</b>. O sistema renova a conexão sozinho.</div>':'<div style="background:#FFF4E5;color:#8A5300;border-radius:12px;padding:12px;font-size:14px;margin-top:10px">Ainda não conectado.</div>';
   tgJanela('📲 Instagram da Tellure',
-    info+'<div style="font-size:13px;color:#7A7F9A;margin-top:12px">Cole aqui o token gerado no painel da Meta (Instagram → Configuração da API com login do Instagram → Gerar token).</div>'+
-    '<label style="'+LB+'">Token de acesso</label><textarea id="tgigt" style="'+TA+';min-height:90px;font-family:monospace;font-size:12px" placeholder="IGAA…"></textarea>'+
+    info+'<div style="font-size:13px;color:#7A7F9A;margin-top:12px">Cole aqui o token do usuário do sistema (Configurações do negócio → Usuários do sistema → Gerar token).</div>'+
+    '<label style="'+LB+'">Token de acesso</label><textarea id="tgigt" style="'+TA+';min-height:90px;font-family:monospace;font-size:12px" placeholder="EAA…"></textarea>'+
     '<div style="font-size:12px;color:#7A7F9A;margin-top:12px;line-height:1.5"><b>Como publica:</b> no card do conteúdo, toque em <b>📷 Fotos/vídeo</b> e envie os arquivos. Quando o card estiver na etapa <b>Agendado</b>, o sistema publica sozinho no dia e horário do card. Post com 1 foto vira post; 2 ou mais viram carrossel; 1 vídeo vira Reels; no formato Stories, cada arquivo vira um story.</div>',
     [{t:'Fechar'},{t:st.conectado?'Trocar token':'Conectar',p:1,f:async function(c,fechar,b){var tk=c.querySelector('#tgigt').value.trim();if(!tk){alert('Cole o token primeiro.');return}b.disabled=true;b.textContent='Conferindo…';
       var s=(await sb.auth.getSession()).data.session;var r=await fetch(SUPA+'/functions/v1/instagram-tellure?acao=conectar',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(s&&s.access_token),apikey:ANON},body:JSON.stringify({token:tk})});var j=await r.json().catch(function(){return {}});
