@@ -101,18 +101,53 @@ window.TG_sair=async function(){await sb.auth.signOut();mandaToken(null);locatio
 window.TG_senha=async function(){var a=prompt('Nova senha (mínimo 8 caracteres):');if(!a)return;if(a.length<8){alert('A senha precisa ter pelo menos 8 caracteres.');return}var r=await sb.auth.updateUser({password:a});alert(r.error?'Não consegui trocar a senha: '+r.error.message:'Senha trocada.')};
 
 // ---------- Cora: monta a semana de conteúdo ----------
-window.TG_cora=async function(semana,btn){
+// janela simples (funciona dentro do app, com estilos próprios)
+function tgJanela(titulo,corpo,botoes){
+  var fundo=document.createElement('div');
+  fundo.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(30,25,50,.45);display:flex;align-items:flex-end;justify-content:center;padding:12px;font-family:-apple-system,BlinkMacSystemFont,sans-serif';
+  var cx=document.createElement('div');
+  cx.style.cssText='width:100%;max-width:640px;max-height:92vh;overflow:auto;background:#fff;border-radius:20px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.25);color:#1E2240';
+  cx.innerHTML='<div style="font-weight:700;font-size:18px;margin-bottom:6px">'+titulo+'</div>'+corpo+'<div id="tgjb" style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"></div>';
+  fundo.appendChild(cx);document.body.appendChild(fundo);
+  if(window.matchMedia('(min-width:700px)').matches)fundo.style.alignItems='center';
+  var fechar=function(){fundo.remove()};
+  botoes.forEach(function(b){var e=document.createElement('button');e.textContent=b.t;e.style.cssText='font:inherit;font-weight:600;border-radius:12px;padding:11px 16px;cursor:pointer;'+(b.p?'border:0;color:#fff;background:#6C5CE7':'border:1px solid #E3E6F3;background:#fff;color:#1E2240');e.onclick=function(){b.f?b.f(cx,fechar,e):fechar()};cx.querySelector('#tgjb').appendChild(e)});
+  fundo.addEventListener('click',function(ev){if(ev.target===fundo)fechar()});
+  return cx;
+}
+var TA='width:100%;font:inherit;font-size:14px;line-height:1.45;padding:12px;border:1px solid #E3E6F3;border-radius:12px;resize:vertical;box-sizing:border-box';
+var LB='display:block;font-size:12px;color:#7A7F9A;margin:14px 0 6px;font-weight:600';
+
+// ---------- briefing da Cora e da Clara ----------
+window.TG_briefing=async function(){
+  var r=await sb.from('cora_briefing').select('texto,datas,atualizado_em,atualizado_por').eq('id',1).maybeSingle();
+  var d=r.data||{texto:'',datas:''};
+  var cx=tgJanela('Briefing da Cora e da Clara',
+    '<div style="font-size:13px;color:#7A7F9A">É o que elas leem antes de montar cada semana: o estilo, o tipo de conteúdo, o que você não quer e as datas importantes. Escreva do seu jeito.</div>'+
+    '<label style="'+LB+'">Estratégia e estilo</label><textarea id="tgbt" style="'+TA+';min-height:300px"></textarea>'+
+    '<label style="'+LB+'">Datas e campanhas</label><textarea id="tgbd" style="'+TA+';min-height:130px"></textarea>',
+    [{t:'Cancelar'},{t:'Salvar',p:1,f:async function(c,fechar,b){b.disabled=true;b.textContent='Salvando…';var u=(await sb.auth.getUser()).data.user;var s=await sb.from('cora_briefing').update({texto:c.querySelector('#tgbt').value,datas:c.querySelector('#tgbd').value,atualizado_em:new Date().toISOString(),atualizado_por:u&&u.email}).eq('id',1);if(s.error){b.disabled=false;b.textContent='Salvar';alert('Não consegui salvar. Tente de novo.');return}fechar()}}]);
+  cx.querySelector('#tgbt').value=d.texto||'';cx.querySelector('#tgbd').value=d.datas||'';
+};
+
+window.TG_cora=function(semana,btn){
+  tgJanela('✨ Pedir a semana para a Cora',
+    '<div style="font-size:13px;color:#7A7F9A">Ela segue o seu briefing. Se quiser, deixe um recado só para esta semana (foco, peça, campanha, o que evitar).</div>'+
+    '<label style="'+LB+'">Recado para esta semana (opcional)</label><textarea id="tgrc" style="'+TA+';min-height:110px" placeholder="Ex.: foco no Top Pulse e no conjunto marrom; prévia da linha praia na sexta; mais Reels de treino"></textarea>',
+    [{t:'Cancelar'},{t:'Montar a semana',p:1,f:function(c,fechar){var rc=c.querySelector('#tgrc').value;fechar();tgCoraRodar(semana,btn,rc)}}]);
+};
+async function tgCoraRodar(semana,btn,recado){
   if(btn){if(btn.disabled)return;btn.disabled=true;btn.dataset.t=btn.textContent;btn.textContent='✨ A Cora está montando… (até 1 min)'}
   try{
     var s=(await sb.auth.getSession()).data.session;
-    var r=await fetch(SUPA+'/functions/v1/cora-conteudo',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(s&&s.access_token),apikey:ANON},body:JSON.stringify({semana:semana})});
+    var r=await fetch(SUPA+'/functions/v1/cora-conteudo',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(s&&s.access_token),apikey:ANON},body:JSON.stringify({semana:semana,recado:recado||''})});
     var j=await r.json().catch(function(){return {}});
     if(!r.ok||j.erro)alert('A Cora não conseguiu montar a semana agora. Tente de novo em alguns minutos.');
     else if(j.aviso)alert(j.aviso);
     else alert('Pronto! A Cora colocou '+j.itens+' conteúdos nesta semana, na etapa Roteiro. Abra cada um para revisar; para aprovar, mude a etapa para Criando.');
   }catch(e){alert('Sem conexão. Tente de novo.')}
   if(btn){btn.disabled=false;btn.textContent=btn.dataset.t||'✨ Cora: montar a semana'}
-};
+}
 
 // ---------- abre o sistema ----------
 async function abrir(){
