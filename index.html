@@ -94,6 +94,20 @@ window.claude={use:async function(n){return CL[n]||null}};
 window.TG_sair=async function(){await sb.auth.signOut();mandaToken(null);location.reload()};
 window.TG_senha=async function(){var a=prompt('Nova senha (mínimo 8 caracteres):');if(!a)return;if(a.length<8){alert('A senha precisa ter pelo menos 8 caracteres.');return}var r=await sb.auth.updateUser({password:a});alert(r.error?'Não consegui trocar a senha: '+r.error.message:'Senha trocada.')};
 
+// ---------- Cora: monta a semana de conteúdo ----------
+window.TG_cora=async function(semana,btn){
+  if(btn){if(btn.disabled)return;btn.disabled=true;btn.dataset.t=btn.textContent;btn.textContent='✨ A Cora está montando… (até 1 min)'}
+  try{
+    var s=(await sb.auth.getSession()).data.session;
+    var r=await fetch(SUPA+'/functions/v1/cora-conteudo',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(s&&s.access_token),apikey:ANON},body:JSON.stringify({semana:semana})});
+    var j=await r.json().catch(function(){return {}});
+    if(!r.ok||j.erro)alert('A Cora não conseguiu montar a semana agora. Tente de novo em alguns minutos.');
+    else if(j.aviso)alert(j.aviso);
+    else alert('Pronto! A Cora colocou '+j.itens+' conteúdos nesta semana, na etapa Roteiro. Abra cada um para revisar; para aprovar, mude a etapa para Criando.');
+  }catch(e){alert('Sem conexão. Tente de novo.')}
+  if(btn){btn.disabled=false;btn.textContent=btn.dataset.t||'✨ Cora: montar a semana'}
+};
+
 // ---------- abre o sistema ----------
 async function abrir(){
   box.innerHTML='<div class="tg-load">'+marca()+'<span>Abrindo o Tellure Gestão…</span></div>';
