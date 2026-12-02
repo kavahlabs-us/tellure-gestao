@@ -3,26 +3,42 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#6C5CE7">
+<meta name="theme-color" content="#F3ECF4">
 <title>Tellure · Gestão</title>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%;font-family:'Sora',system-ui,sans-serif;background:linear-gradient(180deg,#F7F8FD 0%,#EEF0FA 100%);color:#1E2240}
-.tg-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
-.tg-card{width:100%;max-width:380px;background:#fff;border:1px solid #EAECF6;border-radius:20px;padding:28px;box-shadow:0 10px 40px rgba(40,50,120,.10)}
-.tg-card h1{margin:0 0 4px;font-size:22px;letter-spacing:.04em}
-.tg-card p{margin:0 0 20px;color:#7A7F9A;font-size:14px}
-.tg-card label{display:block;font-size:12px;color:#7A7F9A;margin:12px 0 4px}
-.tg-card input{width:100%;font:inherit;padding:12px;border:1px solid #E3E6F3;border-radius:12px;outline:none}
-.tg-card input:focus{border-color:#6C5CE7;box-shadow:0 0 0 3px rgba(108,92,231,.2)}
-.tg-card button{width:100%;margin-top:20px;font:inherit;font-weight:600;color:#fff;border:0;border-radius:12px;padding:13px;cursor:pointer;background:linear-gradient(135deg,#6C5CE7,#A55EEA)}
-.tg-err{color:#B0382A;font-size:13px;margin-top:12px;min-height:18px}
-.tg-load{color:#7A7F9A}
+html,body{margin:0;min-height:100%;font-family:'Sora',system-ui,sans-serif;color:#2A2540;background:#F6F1F4}
+.tg-bg{position:fixed;inset:0;overflow:hidden;z-index:0;background:linear-gradient(160deg,#FBF7F5 0%,#F3ECF4 45%,#ECEBF7 100%)}
+.tg-bg i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.75;animation:tgf 22s ease-in-out infinite alternate}
+.tg-bg i:nth-child(1){width:55vmax;height:55vmax;left:-18vmax;top:-20vmax;background:radial-gradient(circle,#E9D3E6 0%,rgba(233,211,230,0) 70%)}
+.tg-bg i:nth-child(2){width:48vmax;height:48vmax;right:-16vmax;top:10vh;background:radial-gradient(circle,#D8D6F3 0%,rgba(216,214,243,0) 70%);animation-duration:28s}
+.tg-bg i:nth-child(3){width:42vmax;height:42vmax;left:15vw;bottom:-22vmax;background:radial-gradient(circle,#F5E1D3 0%,rgba(245,225,211,0) 70%);animation-duration:25s}
+.tg-bg:after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.9) 1px,transparent 1.4px);background-size:46px 46px;opacity:.35;mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%);-webkit-mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%)}
+@keyframes tgf{0%{transform:translate(0,0) scale(1)}50%{transform:translate(4vw,3vh) scale(1.08)}100%{transform:translate(-3vw,5vh) scale(.95)}}
+@media (prefers-reduced-motion:reduce){.tg-bg i{animation:none}}
+.tg-wrap{position:relative;z-index:1;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 20px}
+.tg-card{width:100%;max-width:390px;background:rgba(255,255,255,.62);backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%);border:1px solid rgba(255,255,255,.8);border-radius:28px;padding:36px 30px 28px;box-shadow:0 30px 80px rgba(80,60,120,.14),inset 0 1px 0 rgba(255,255,255,.9);animation:tgin .7s ease both}
+@keyframes tgin{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.tg-logo{display:block;margin:0 auto 6px;max-width:190px;max-height:84px;object-fit:contain}
+.tg-word{text-align:center;font-weight:600;font-size:26px;letter-spacing:.32em;margin:0 0 6px;padding-left:.32em}
+.tg-sub{text-align:center;margin:0 0 28px;color:#8A8299;font-size:11px;letter-spacing:.28em;text-transform:uppercase}
+.tg-card label{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8A8299;margin:14px 0 6px}
+.tg-card input{width:100%;font:inherit;font-size:15px;padding:13px 14px;border:1px solid rgba(120,100,150,.18);border-radius:14px;outline:none;background:rgba(255,255,255,.75);color:#2A2540;transition:border-color .2s,box-shadow .2s}
+.tg-card input:focus{border-color:#A88BC4;box-shadow:0 0 0 4px rgba(168,139,196,.18)}
+.tg-card button{width:100%;margin-top:24px;font:inherit;font-weight:600;letter-spacing:.06em;color:#fff;border:0;border-radius:14px;padding:14px;cursor:pointer;background:linear-gradient(135deg,#2A2540 0%,#5B4A7A 100%);box-shadow:0 10px 24px rgba(42,37,64,.25);transition:transform .15s,box-shadow .2s}
+.tg-card button:hover{transform:translateY(-1px);box-shadow:0 14px 30px rgba(42,37,64,.3)}
+.tg-card button:disabled{opacity:.7;transform:none}
+.tg-err{color:#B0382A;font-size:13px;margin-top:12px;min-height:18px;text-align:center}
+.tg-foot{position:relative;z-index:1;margin-top:22px;color:#9A93A8;font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.tg-load{display:flex;flex-direction:column;align-items:center;gap:16px;color:#8A8299;font-size:13px;letter-spacing:.08em}
+.tg-load .tg-logo{animation:tgp 1.6s ease-in-out infinite}
+@keyframes tgp{0%,100%{opacity:.45}50%{opacity:1}}
 </style>
 </head>
 <body>
+<div class="tg-bg" aria-hidden="true"><i></i><i></i><i></i></div>
 <div class="tg-wrap" id="tg"><div class="tg-load">Carregando…</div></div>
 <script>
 (function(){
@@ -31,6 +47,9 @@ var ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6I
 var sb=window.supabase.createClient(SUPA,ANON,{auth:{persistSession:true,autoRefreshToken:true}});
 window.TG_SB=sb;
 var box=document.getElementById('tg');
+var LOGO=null;try{LOGO=localStorage.getItem('tg-logo')}catch(e){}
+function marca(){return LOGO?'<img class="tg-logo" src="'+LOGO+'" alt="Tellure">':'<div class="tg-word">TELLURE</div>'}
+sb.rpc('logo_tellure').then(function(r){if(r.data&&r.data!==LOGO){LOGO=r.data;try{localStorage.setItem('tg-logo',LOGO)}catch(e){}var f=document.querySelector('#tg .tg-logo,#tg .tg-word');if(f)f.outerHTML=marca()}});
 function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML}
 
 // ---------- token para o service worker (fotos e PDFs) ----------
@@ -77,10 +96,10 @@ window.TG_senha=async function(){var a=prompt('Nova senha (mínimo 8 caracteres)
 
 // ---------- abre o sistema ----------
 async function abrir(){
-  box.innerHTML='<div class="tg-load">Abrindo o Tellure Gestão…</div>';
+  box.innerHTML='<div class="tg-load">'+marca()+'<span>Abrindo o Tellure Gestão…</span></div>';
   var s=(await sb.auth.getSession()).data.session;mandaToken(s&&s.access_token);
   var r=await sb.from('app_fonte').select('html').eq('id','main').maybeSingle();
-  if(r.error||!r.data){box.innerHTML='<div class="tg-card"><h1>TELLURE</h1><p>O sistema ainda está sendo preparado. Volte em alguns minutos.</p><button onclick="TG_sair()">Sair</button></div>';return}
+  if(r.error||!r.data){box.innerHTML='<div class="tg-card">'+marca()+'<p class="tg-sub">O sistema ainda está sendo preparado. Volte em alguns minutos.</p><button onclick="TG_sair()">Sair</button></div>';return}
   var html=r.data.html;
   var conta='<script>(function(){function p(){var f=document.querySelector("#sb .foot");if(!f){setTimeout(p,300);return}if(document.getElementById("tgconta"))return;var d=document.createElement("div");d.id="tgconta";d.style.cssText="display:flex;gap:6px;padding:0 10px";d.innerHTML=\'<button class="ghost" style="flex:1;font-size:12px;padding:6px" onclick="TG_senha()">Trocar senha</button><button class="ghost" style="flex:1;font-size:12px;padding:6px" onclick="TG_sair()">Sair</button>\';f.parentNode.insertBefore(d,f.nextSibling)}p()})();<\/script>';
   html=html.indexOf('</body>')>=0?html.replace(/<\/body>(?![\s\S]*<\/body>)/,conta+'</body>'):html+conta;
@@ -88,7 +107,7 @@ async function abrir(){
 }
 
 function login(msg){
-  box.innerHTML='<form class="tg-card" id="tgf"><h1>TELLURE</h1><p>Gestão · entre com o e-mail da loja</p><label for="tge">E-mail</label><input id="tge" type="email" autocomplete="username" required value="telluree@gmail.com"><label for="tgs">Senha</label><input id="tgs" type="password" autocomplete="current-password" required><button type="submit">Entrar</button><div class="tg-err" id="tgerr">'+(msg?esc(msg):'')+'</div></form>';
+  box.innerHTML='<form class="tg-card" id="tgf">'+marca()+'<p class="tg-sub">Gestão · Active &amp; Beachwear</p><label for="tge">E-mail</label><input id="tge" type="email" autocomplete="username" required value="telluree@gmail.com"><label for="tgs">Senha</label><input id="tgs" type="password" autocomplete="current-password" required><button type="submit">Entrar</button><div class="tg-err" id="tgerr">'+(msg?esc(msg):'')+'</div></form><div class="tg-foot">gestao.tellure.store</div>';
   document.getElementById('tgf').onsubmit=async function(e){e.preventDefault();var b=this.querySelector('button');b.disabled=true;b.textContent='Entrando…';
     var r=await sb.auth.signInWithPassword({email:document.getElementById('tge').value.trim(),password:document.getElementById('tgs').value});
     if(r.error){b.disabled=false;b.textContent='Entrar';document.getElementById('tgerr').textContent='E-mail ou senha incorretos.';return}
