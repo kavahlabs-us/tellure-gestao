@@ -153,7 +153,7 @@ async function tgCoraRodar(semana,btn,recado,refazer){
 // ---------- Instagram: conexão ----------
 window.TG_instagram=async function(){
   var st=(await sb.rpc('ig_status')).data||{};
-  var info=st.conectado?'<div style="background:#E8F8F0;color:#0B7A4B;border-radius:12px;padding:12px;font-size:14px;margin-top:10px">✅ Conectado ao <b>@'+esc(st.username||'')+'</b>. O sistema renova a conexão sozinho.</div>':'<div style="background:#FFF4E5;color:#8A5300;border-radius:12px;padding:12px;font-size:14px;margin-top:10px">Ainda não conectado.</div>';
+  var info=st.conectado?'<div style="display:flex;gap:12px;align-items:center;background:#E8F8F0;color:#0B7A4B;border-radius:14px;padding:12px;font-size:14px;margin-top:10px">'+(st.foto?'<img src="'+esc(st.foto)+'" onerror="this.remove()" style="width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none">':'')+'<div><b>✅ Conectado ao @'+esc(st.username||'')+'</b>'+(st.seguidores?'<br><span style="color:#3C8A66">'+Number(st.seguidores).toLocaleString('pt-BR')+' seguidores</span>':'')+'</div></div>':'<div style="background:#FFF4E5;color:#8A5300;border-radius:12px;padding:12px;font-size:14px;margin-top:10px">Ainda não conectado.</div>';
   tgJanela('📲 Instagram da Tellure',
     info+'<div style="font-size:13px;color:#7A7F9A;margin-top:12px">Cole aqui o token do usuário do sistema (Configurações do negócio → Usuários do sistema → Gerar token).</div>'+
     '<label style="'+LB+'">Token de acesso</label><textarea id="tgigt" style="'+TA+';min-height:90px;font-family:monospace;font-size:12px" placeholder="EAA…"></textarea>'+
@@ -161,8 +161,15 @@ window.TG_instagram=async function(){
     [{t:'Fechar'},{t:st.conectado?'Trocar token':'Conectar',p:1,f:async function(c,fechar,b){var tk=c.querySelector('#tgigt').value.trim();if(!tk){alert('Cole o token primeiro.');return}b.disabled=true;b.textContent='Conferindo…';
       var s=(await sb.auth.getSession()).data.session;var r=await fetch(SUPA+'/functions/v1/instagram-tellure?acao=conectar',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(s&&s.access_token),apikey:ANON},body:JSON.stringify({token:tk})});var j=await r.json().catch(function(){return {}});
       if(!r.ok||!j.ok){b.disabled=false;b.textContent='Conectar';alert('Não consegui conectar: '+(j.erro||'erro'));return}
-      fechar();alert('Pronto! Instagram @'+j.username+' conectado.')}}]);
+      fechar();TG_igAtualiza();alert('Pronto! Instagram @'+j.username+' conectado.')}}]);
 };
+
+// selo do Instagram no botão da tela Conteúdo
+var IGST=null;
+function tgSelo(){if(!IGST)return;document.querySelectorAll('button[onclick*="TG_instagram"]').forEach(function(b){if(b.dataset.selo==IGST.username)return;b.dataset.selo=IGST.username||'x';
+  b.innerHTML=IGST.conectado?((IGST.foto?'<img src="'+esc(IGST.foto)+'" onerror="this.remove()" style="width:20px;height:20px;border-radius:50%;object-fit:cover;vertical-align:-5px;margin-right:6px">':'📲 ')+'@'+esc(IGST.username||'')+' <span style="color:#12B886">●</span>'):'📲 Conectar Instagram'})}
+window.TG_igAtualiza=function(){sb.rpc('ig_status').then(function(r){IGST=r.data;document.querySelectorAll('button[data-selo]').forEach(function(b){delete b.dataset.selo});tgSelo()})};
+setTimeout(TG_igAtualiza,2500);setInterval(tgSelo,1200);
 
 // ---------- fotos e vídeos de um conteúdo ----------
 function tgJpeg(f){return new Promise(function(ok){if(!/^image\//.test(f.type)){ok(f);return}var u=URL.createObjectURL(f),im=new Image();im.onload=function(){var M=1440,w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,M/w);var cv=document.createElement('canvas');cv.width=Math.round(w*k);cv.height=Math.round(h*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);cv.toBlob(function(b){URL.revokeObjectURL(u);ok(b||f)},'image/jpeg',0.9)};im.onerror=function(){ok(f)};im.src=u})}
