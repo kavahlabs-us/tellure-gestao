@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#6C5CE7">
+<title>Tellure · Gestão</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:'Sora',system-ui,sans-serif;background:linear-gradient(180deg,#F7F8FD 0%,#EEF0FA 100%);color:#1E2240}
+.tg-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.tg-card{width:100%;max-width:380px;background:#fff;border:1px solid #EAECF6;border-radius:20px;padding:28px;box-shadow:0 10px 40px rgba(40,50,120,.10)}
+.tg-card h1{margin:0 0 4px;font-size:22px;letter-spacing:.04em}
+.tg-card p{margin:0 0 20px;color:#7A7F9A;font-size:14px}
+.tg-card label{display:block;font-size:12px;color:#7A7F9A;margin:12px 0 4px}
+.tg-card input{width:100%;font:inherit;padding:12px;border:1px solid #E3E6F3;border-radius:12px;outline:none}
+.tg-card input:focus{border-color:#6C5CE7;box-shadow:0 0 0 3px rgba(108,92,231,.2)}
+.tg-card button{width:100%;margin-top:20px;font:inherit;font-weight:600;color:#fff;border:0;border-radius:12px;padding:13px;cursor:pointer;background:linear-gradient(135deg,#6C5CE7,#A55EEA)}
+.tg-err{color:#B0382A;font-size:13px;margin-top:12px;min-height:18px}
+.tg-load{color:#7A7F9A}
+</style>
+</head>
+<body>
+<div class="tg-wrap" id="tg"><div class="tg-load">Carregando…</div></div>
+<script>
+(function(){
+var SUPA="https://znyyzpjcewzrrwpiozip.supabase.co";
+var ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpueXl6cGpjZXd6cnJ3cGlvemlwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4ODcwNjYsImV4cCI6MjExMTQ2MzA2Nn0.5L-svy-iGtt0xY_6XVvwfMplPGxgEGbbhG4jL6fzy8w";
+var sb=window.supabase.createClient(SUPA,ANON,{auth:{persistSession:true,autoRefreshToken:true}});
+window.TG_SB=sb;
+var box=document.getElementById('tg');
+function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML}
+
+// ---------- token para o service worker (fotos e PDFs) ----------
+function mandaToken(tk){try{if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage({tipo:'token',token:tk||null})}catch(e){}}
+sb.auth.onAuthStateChange(function(ev,s){mandaToken(s&&s.access_token)});
+setInterval(function(){sb.auth.getSession().then(function(r){mandaToken(r.data.session&&r.data.session.access_token)})},5*60*1000);
+
+// ---------- o mesmo "claude.use" que o app usava dentro do Claude, agora com o Supabase ----------
+function snap(row){return {exists:!!row,data:function(){return row?row.data:undefined},metadata:{fromCache:false,hasPendingWrites:false}}}
+function docRef(path){
+  var subs=[],canal=null,ultimo=null;
+  async function ler(){var r=await sb.from('app_estado').select('data,versao').eq('id',path).maybeSingle();if(r.error)throw r.error;return r.data}
+  return {
+    set:async function(obj){var u=(await sb.auth.getUser()).data.user;var r=await sb.from('app_estado').upsert({id:path,data:obj,atualizado_em:new Date().toISOString(),atualizado_por:u&&u.email});if(r.error){var e=new Error(r.error.message);e.code=r.error.code||'erro';throw e}ultimo=JSON.stringify(obj)},
+    onSnapshot:function(cb,erro){
+      subs.push(cb);
+      ler().then(function(row){cb(snap(row))}).catch(function(e){if(erro)erro({code:e.code||'erro'})});
+      if(!canal){canal=sb.channel('estado-'+path).on('postgres_changes',{event:'*',schema:'public',table:'app_estado',filter:'id=eq.'+path},function(){ler().then(function(row){if(row&&JSON.stringify(row.data)===ultimo)return;subs.forEach(function(f){f(snap(row))})})}).subscribe()}
+      // segurança extra: confere a cada 60s se outro aparelho mudou algo
+      setInterval(function(){if(document.hidden)return;ler().then(function(row){if(row&&JSON.stringify(row.data)!==ultimo){ultimo=JSON.stringify(row.data);subs.forEach(function(f){f(snap(row))})}}).catch(function(){})},60000);
+      return function(){}
+    }
+  }
+}
+var CL={
+  db:{doc:docRef},
+  assets:{upload:async function(blob){var id=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()).replace(/[^a-z0-9]/gi,'').toLowerCase().slice(0,32);var r=await sb.storage.from('arquivos').upload(id,blob,{contentType:blob.type||'application/octet-stream',upsert:false});if(r.error)throw r.error;return {id:id,sizeBytes:blob.size}}},
+  sample:async function(prompt,opts){var s=(await sb.auth.getSession()).data.session;var r=await fetch(SUPA+'/functions/v1/gestao-api?acao=ia',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(s&&s.access_token),apikey:ANON},body:JSON.stringify({prompt:prompt})});if(!r.ok)throw new Error('ia');return await r.json()},
+  user:{isOwner:function(){return true},id:async function(){var u=(await sb.auth.getUser()).data.user;return u?u.id:''}},
+  mcp:{callTool:async function(server,tool,args){
+    if(server==='Supabase'&&tool==='execute_sql'){
+      var r=await sb.from('nuvem_pedidos').select('id,numero,status,pagamento_status,criado_em,total,subtotal,desconto,frete,metodo,parcelas,cliente_nome,cliente_email,cliente_tel,itens').eq('pagamento_status','paid').order('criado_em',{ascending:false}).limit(300);
+      if(r.error)throw {code:'erro'};
+      return {structuredContent:(r.data||[]).filter(function(p){return (p.status||'')!=='cancelled'})}
+    }
+    throw {code:'indisponivel'}
+  }}
+};
+window.claude={use:async function(n){return CL[n]||null}};
+
+// ---------- conta: sair e trocar senha ----------
+window.TG_sair=async function(){await sb.auth.signOut();mandaToken(null);location.reload()};
+window.TG_senha=async function(){var a=prompt('Nova senha (mínimo 8 caracteres):');if(!a)return;if(a.length<8){alert('A senha precisa ter pelo menos 8 caracteres.');return}var r=await sb.auth.updateUser({password:a});alert(r.error?'Não consegui trocar a senha: '+r.error.message:'Senha trocada.')};
+
+// ---------- abre o sistema ----------
+async function abrir(){
+  box.innerHTML='<div class="tg-load">Abrindo o Tellure Gestão…</div>';
+  var s=(await sb.auth.getSession()).data.session;mandaToken(s&&s.access_token);
+  var r=await sb.from('app_fonte').select('html').eq('id','main').maybeSingle();
+  if(r.error||!r.data){box.innerHTML='<div class="tg-card"><h1>TELLURE</h1><p>O sistema ainda está sendo preparado. Volte em alguns minutos.</p><button onclick="TG_sair()">Sair</button></div>';return}
+  var html=r.data.html;
+  var conta='<script>(function(){function p(){var f=document.querySelector("#sb .foot");if(!f){setTimeout(p,300);return}if(document.getElementById("tgconta"))return;var d=document.createElement("div");d.id="tgconta";d.style.cssText="display:flex;gap:6px;padding:0 10px";d.innerHTML=\'<button class="ghost" style="flex:1;font-size:12px;padding:6px" onclick="TG_senha()">Trocar senha</button><button class="ghost" style="flex:1;font-size:12px;padding:6px" onclick="TG_sair()">Sair</button>\';f.parentNode.insertBefore(d,f.nextSibling)}p()})();<\/script>';
+  html=html.indexOf('</body>')>=0?html.replace(/<\/body>(?![\s\S]*<\/body>)/,conta+'</body>'):html+conta;
+  document.open();document.write(html);document.close();
+}
+
+function login(msg){
+  box.innerHTML='<form class="tg-card" id="tgf"><h1>TELLURE</h1><p>Gestão · entre com o e-mail da loja</p><label for="tge">E-mail</label><input id="tge" type="email" autocomplete="username" required value="telluree@gmail.com"><label for="tgs">Senha</label><input id="tgs" type="password" autocomplete="current-password" required><button type="submit">Entrar</button><div class="tg-err" id="tgerr">'+(msg?esc(msg):'')+'</div></form>';
+  document.getElementById('tgf').onsubmit=async function(e){e.preventDefault();var b=this.querySelector('button');b.disabled=true;b.textContent='Entrando…';
+    var r=await sb.auth.signInWithPassword({email:document.getElementById('tge').value.trim(),password:document.getElementById('tgs').value});
+    if(r.error){b.disabled=false;b.textContent='Entrar';document.getElementById('tgerr').textContent='E-mail ou senha incorretos.';return}
+    abrir()};
+}
+
+async function iniciar(){
+  if('serviceWorker' in navigator){
+    try{await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;
+      if(!navigator.serviceWorker.controller&&!sessionStorage.getItem('tg-sw')){sessionStorage.setItem('tg-sw','1');location.reload();return}
+    }catch(e){}
+  }
+  var s=(await sb.auth.getSession()).data.session;
+  if(s)abrir();else login();
+}
+iniciar();
+})();
+</script>
+</body>
+</html>
