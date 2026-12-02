@@ -60,16 +60,22 @@ setInterval(function(){sb.auth.getSession().then(function(r){mandaToken(r.data.s
 // ---------- o mesmo "claude.use" que o app usava dentro do Claude, agora com o Supabase ----------
 function snap(row){return {exists:!!row,data:function(){return row?row.data:undefined},metadata:{fromCache:false,hasPendingWrites:false}}}
 function docRef(path){
-  var subs=[],canal=null,ultimo=null;
-  async function ler(){var r=await sb.from('app_estado').select('data,versao').eq('id',path).maybeSingle();if(r.error)throw r.error;return r.data}
+  var subs=[],canal=null,ultimo=null,vistos={};
+  // guarda os ids de conteúdo que este aparelho já recebeu (para os itens da Cora nunca se perderem)
+  function marcaVistos(row){try{((row&&row.data&&row.data.cont)||[]).forEach(function(c){vistos[String(c.id)]=1})}catch(e){}}
+  async function ler(){var r=await sb.rpc('gestao_ler',{p_id:path});if(r.error)throw r.error;marcaVistos(r.data);return r.data}
   return {
-    set:async function(obj){var u=(await sb.auth.getUser()).data.user;var r=await sb.from('app_estado').upsert({id:path,data:obj,atualizado_em:new Date().toISOString(),atualizado_por:u&&u.email});if(r.error){var e=new Error(r.error.message);e.code=r.error.code||'erro';throw e}ultimo=JSON.stringify(obj)},
+    set:async function(obj){var r=await sb.rpc('gestao_salvar',{p_id:path,p_data:obj,p_vistos:Object.keys(vistos)});if(r.error){var e=new Error(r.error.message);e.code=r.error.code||'erro';throw e}
+      var fim=r.data&&r.data.data;marcaVistos(r.data);
+      if(r.data&&r.data.juntou&&fim){ultimo=JSON.stringify(fim);setTimeout(function(){subs.forEach(function(f){f(snap({data:fim}))})},0)}else ultimo=JSON.stringify(obj)},
     onSnapshot:function(cb,erro){
       subs.push(cb);
       ler().then(function(row){cb(snap(row))}).catch(function(e){if(erro)erro({code:e.code||'erro'})});
       if(!canal){canal=sb.channel('estado-'+path).on('postgres_changes',{event:'*',schema:'public',table:'app_estado',filter:'id=eq.'+path},function(){ler().then(function(row){if(row&&JSON.stringify(row.data)===ultimo)return;subs.forEach(function(f){f(snap(row))})})}).subscribe()}
       // segurança extra: confere a cada 60s se outro aparelho mudou algo
       setInterval(function(){if(document.hidden)return;ler().then(function(row){if(row&&JSON.stringify(row.data)!==ultimo){ultimo=JSON.stringify(row.data);subs.forEach(function(f){f(snap(row))})}}).catch(function(){})},60000);
+      // ao voltar para a aba/app, busca a versão mais nova na hora
+      document.addEventListener('visibilitychange',function(){if(document.hidden)return;ler().then(function(row){if(row&&JSON.stringify(row.data)!==ultimo){ultimo=JSON.stringify(row.data);subs.forEach(function(f){f(snap(row))})}}).catch(function(){})});
       return function(){}
     }
   }
