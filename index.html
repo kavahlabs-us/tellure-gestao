@@ -133,17 +133,18 @@ window.TG_briefing=async function(){
 window.TG_cora=function(semana,btn){
   tgJanela('✨ Pedir a semana para a Cora',
     '<div style="font-size:13px;color:#7A7F9A">Ela segue o seu briefing. Se quiser, deixe um recado só para esta semana (foco, peça, campanha, o que evitar).</div>'+
-    '<label style="'+LB+'">Recado para esta semana (opcional)</label><textarea id="tgrc" style="'+TA+';min-height:110px" placeholder="Ex.: foco no Top Pulse e no conjunto marrom; prévia da linha praia na sexta; mais Reels de treino"></textarea>',
-    [{t:'Cancelar'},{t:'Montar a semana',p:1,f:function(c,fechar){var rc=c.querySelector('#tgrc').value;fechar();tgCoraRodar(semana,btn,rc)}}]);
+    '<label style="'+LB+'">Recado para esta semana (opcional)</label><textarea id="tgrc" style="'+TA+';min-height:110px" placeholder="Ex.: foco no Top Pulse e no conjunto marrom; prévia da linha praia na sexta; mais Reels de treino"></textarea>'+
+    '<label style="display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:14px;cursor:pointer"><input type="checkbox" id="tgrf" checked style="width:20px;height:20px;margin:0;flex:none"><span>Refazer os rascunhos da Cora desta semana<br><span style="color:#7A7F9A;font-size:12px">Só os que ainda estão em Roteiro e que você não editou. Os que você já mexeu ficam.</span></span></label>',
+    [{t:'Cancelar'},{t:'Montar a semana',p:1,f:function(c,fechar){var rc=c.querySelector('#tgrc').value,rf=c.querySelector('#tgrf').checked;fechar();tgCoraRodar(semana,btn,rc,rf)}}]);
 };
-async function tgCoraRodar(semana,btn,recado){
+async function tgCoraRodar(semana,btn,recado,refazer){
   if(btn){if(btn.disabled)return;btn.disabled=true;btn.dataset.t=btn.textContent;btn.textContent='✨ A Cora está montando… (até 1 min)'}
   try{
     var s=(await sb.auth.getSession()).data.session;
-    var r=await fetch(SUPA+'/functions/v1/cora-conteudo',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(s&&s.access_token),apikey:ANON},body:JSON.stringify({semana:semana,recado:recado||''})});
+    var r=await fetch(SUPA+'/functions/v1/cora-conteudo',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(s&&s.access_token),apikey:ANON},body:JSON.stringify({semana:semana,recado:recado||'',refazer:!!refazer})});
     var j=await r.json().catch(function(){return {}});
     if(!r.ok||j.erro)alert('A Cora não conseguiu montar a semana agora. Tente de novo em alguns minutos.');
-    else if(j.aviso)alert(j.aviso);
+    else if(j.completa)alert('Esta semana já está completa. Para a Cora refazer, aperte de novo e deixe marcada a opção "Refazer os rascunhos da Cora".');else if(j.aviso)alert(j.aviso);
     else alert('Pronto! A Cora colocou '+j.itens+' conteúdos nesta semana, na etapa Roteiro. Abra cada um para revisar; para aprovar, mude a etapa para Criando.');
   }catch(e){alert('Sem conexão. Tente de novo.')}
   if(btn){btn.disabled=false;btn.textContent=btn.dataset.t||'✨ Cora: montar a semana'}
