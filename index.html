@@ -171,6 +171,49 @@ function tgSelo(){if(!IGST)return;document.querySelectorAll('button[onclick*="TG
 window.TG_igAtualiza=function(){sb.rpc('ig_status').then(function(r){IGST=r.data;document.querySelectorAll('button[data-selo]').forEach(function(b){delete b.dataset.selo});tgSelo()})};
 setTimeout(TG_igAtualiza,2500);setInterval(tgSelo,1200);
 
+// ---------- e-mail da loja ----------
+var MAILN=0;
+function tgMailSelo(){var b=document.getElementById('tgmailbtn');if(b)b.innerHTML='📧 E-mails'+(MAILN?' <span style="background:#EF4B5F;color:#fff;border-radius:10px;padding:1px 7px;font-size:11px;margin-left:4px">'+MAILN+'</span>':'')}
+window.TG_mailConta=function(){sb.from('email_mensagens').select('uid',{count:'exact',head:true}).eq('importante',true).eq('lido_pela_equipe',false).then(function(r){MAILN=r.count||0;tgMailSelo()})};
+setTimeout(TG_mailConta,3000);setInterval(tgMailSelo,1500);setInterval(TG_mailConta,120000);
+async function tgMailChama(acao,corpo){var s=(await sb.auth.getSession()).data.session;var r=await fetch(SUPA+'/functions/v1/email-tellure?acao='+acao,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(s&&s.access_token),apikey:ANON},body:JSON.stringify(corpo||{})});return r.json().catch(function(){return {erro:'sem resposta'}})}
+var CATC={parceria:'#6C5CE7',influenciadora:'#EC4899',fornecedor:'#0EA5E9',cliente:'#12B886',pagamento:'#E08A12',plataforma:'#7A7F9A',marketing:'#B8B3C7'};
+window.TG_email=async function(){
+  var st=(await sb.rpc('email_status')).data||{};
+  if(!st.conectado){
+    tgJanela('📧 Conectar o e-mail da Tellure',
+      '<div style="font-size:13px;color:#7A7F9A;line-height:1.5">Use uma <b>senha de app</b> do Gmail, não a senha normal. Para criar: na Conta Google da loja, ative a <b>Verificação em duas etapas</b>; depois abra <b>myaccount.google.com/apppasswords</b>, dê o nome "Tellure Gestão" e copie o código de 16 letras.</div>'+
+      '<label style="'+LB+'">E-mail</label><input id="tgme" type="email" value="telluree@gmail.com" style="'+TA+'">'+
+      '<label style="'+LB+'">Senha de app (16 letras)</label><input id="tgms2" type="text" autocomplete="off" placeholder="abcd efgh ijkl mnop" style="'+TA+';font-family:monospace">',
+      [{t:'Cancelar'},{t:'Conectar',p:1,f:async function(c,fechar,b){b.disabled=true;b.textContent='Conferindo…';var j=await tgMailChama('conectar',{email:c.querySelector('#tgme').value,senha:c.querySelector('#tgms2').value});
+        if(!j.ok){b.disabled=false;b.textContent='Conectar';alert(j.erro||'Não consegui conectar.');return}
+        fechar();alert('Pronto! E-mail conectado. Encontrei '+(j.novos||0)+' e-mails dos últimos 7 dias ('+(j.importantes||0)+' importantes).');TG_mailConta();TG_email()}}]);
+    return;
+  }
+  var cx=tgJanela('📧 E-mails da Tellure',
+    '<div style="font-size:13px;color:#7A7F9A">'+esc(st.email||'')+' · a Tessa separa o que é importante.</div>'+
+    '<div style="display:flex;gap:8px;margin-top:12px"><button id="tgmf1" style="font:inherit;font-size:13px;border-radius:20px;padding:6px 12px;border:1px solid #6C5CE7;background:#6C5CE7;color:#fff">Importantes</button><button id="tgmf2" style="font:inherit;font-size:13px;border-radius:20px;padding:6px 12px;border:1px solid #E3E6F3;background:#fff;color:#1E2240">Todos</button></div>'+
+    '<div id="tgml2" style="margin-top:10px"></div>',
+    [{t:'Abrir Gmail',f:function(){window.open('https://mail.google.com/mail/?authuser='+encodeURIComponent(st.email||''),'_blank')}},{t:'Buscar novos',p:1,f:async function(c,fechar,b){b.disabled=true;b.textContent='Buscando…';var j=await tgMailChama('buscar');b.disabled=false;b.textContent='Buscar novos';if(j.erro)alert(j.erro);lista()}}]);
+  var so=true;
+  cx.querySelector('#tgmf1').onclick=function(){so=true;this.style.background='#6C5CE7';this.style.color='#fff';var o=cx.querySelector('#tgmf2');o.style.background='#fff';o.style.color='#1E2240';lista()};
+  cx.querySelector('#tgmf2').onclick=function(){so=false;this.style.background='#6C5CE7';this.style.color='#fff';var o=cx.querySelector('#tgmf1');o.style.background='#fff';o.style.color='#1E2240';lista()};
+  async function lista(){
+    var q=sb.from('email_mensagens').select('uid,de,de_email,assunto,recebido_em,categoria,resumo,importante,precisa_resposta,lido_pela_equipe,trecho').order('recebido_em',{ascending:false}).limit(40);
+    if(so)q=q.eq('importante',true);
+    var L=(await q).data||[],box=cx.querySelector('#tgml2');
+    box.innerHTML=L.length?'':'<div style="color:#9A93A8;font-size:13px;padding:12px 0">Nada por aqui.</div>';
+    L.forEach(function(e){var d=document.createElement('div');var cor=CATC[e.categoria]||'#7A7F9A';
+      d.style.cssText='border:1px solid #EEF0F7;border-radius:14px;padding:12px;margin-bottom:8px;cursor:pointer;'+(e.lido_pela_equipe?'opacity:.65':'background:#FCFBFF');
+      d.innerHTML='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="background:'+cor+'1A;color:'+cor+';border-radius:8px;padding:2px 8px;font-size:11px;font-weight:700;text-transform:uppercase">'+esc(e.categoria||'e-mail')+'</span>'+(e.precisa_resposta?'<span style="color:#EF4B5F;font-size:11px;font-weight:700">RESPONDER</span>':'')+'<span style="flex:1"></span><span style="color:#9A93A8;font-size:12px">'+new Date(e.recebido_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</span></div>'+
+        '<div style="font-weight:700;margin-top:6px;font-size:14px">'+esc(e.assunto||'')+'</div><div style="font-size:12px;color:#7A7F9A">'+esc(e.de||'')+' · '+esc(e.de_email||'')+'</div>'+
+        (e.resumo?'<div style="font-size:13px;margin-top:6px">'+esc(e.resumo)+'</div>':'')+'<div class="tgtx" style="display:none;white-space:pre-wrap;font-size:13px;color:#3A3F5C;margin-top:8px;border-top:1px solid #EEF0F7;padding-top:8px">'+esc(e.trecho||'')+'</div>';
+      d.onclick=function(){var t=d.querySelector('.tgtx');t.style.display=t.style.display=='none'?'block':'none';if(!e.lido_pela_equipe){e.lido_pela_equipe=true;d.style.opacity='.65';sb.from('email_mensagens').update({lido_pela_equipe:true}).eq('uid',e.uid).then(TG_mailConta)}};
+      box.appendChild(d)});
+  }
+  lista();
+};
+
 // ---------- fotos e vídeos de um conteúdo ----------
 function tgJpeg(f){return new Promise(function(ok){if(!/^image\//.test(f.type)){ok(f);return}var u=URL.createObjectURL(f),im=new Image();im.onload=function(){var M=1440,w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,M/w);var cv=document.createElement('canvas');cv.width=Math.round(w*k);cv.height=Math.round(h*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);cv.toBlob(function(b){URL.revokeObjectURL(u);ok(b||f)},'image/jpeg',0.9)};im.onerror=function(){ok(f)};im.src=u})}
 window.TG_midia=async function(contId){
@@ -210,7 +253,7 @@ async function abrir(){
   var r=await sb.from('app_fonte').select('html').eq('id','main').maybeSingle();
   if(r.error||!r.data){box.innerHTML='<div class="tg-card">'+marca()+'<p class="tg-sub">O sistema ainda está sendo preparado. Volte em alguns minutos.</p><button onclick="TG_sair()">Sair</button></div>';return}
   var html=r.data.html;
-  var conta='<script>(function(){function p(){var f=document.querySelector("#sb .foot");if(!f){setTimeout(p,300);return}if(document.getElementById("tgconta"))return;var d=document.createElement("div");d.id="tgconta";d.style.cssText="display:flex;gap:6px;padding:0 10px";d.innerHTML=\'<button class="ghost" style="flex:1;font-size:12px;padding:6px" onclick="TG_senha()">Trocar senha</button><button class="ghost" style="flex:1;font-size:12px;padding:6px" onclick="TG_sair()">Sair</button>\';f.parentNode.insertBefore(d,f.nextSibling)}p()})();<\/script>';
+  var conta='<script>(function(){function p(){var f=document.querySelector("#sb .foot");if(!f){setTimeout(p,300);return}if(document.getElementById("tgconta"))return;var d=document.createElement("div");d.id="tgconta";d.style.cssText="display:flex;flex-wrap:wrap;gap:6px;padding:0 10px";d.innerHTML=\'<button class="ghost" id="tgmailbtn" style="width:100%;font-size:13px;padding:8px" onclick="TG_email()">📧 E-mails</button><button class="ghost" style="flex:1;font-size:12px;padding:6px" onclick="TG_senha()">Trocar senha</button><button class="ghost" style="flex:1;font-size:12px;padding:6px" onclick="TG_sair()">Sair</button>\';f.parentNode.insertBefore(d,f.nextSibling)}p()})();<\/script>';
   html=html.indexOf('</body>')>=0?html.replace(/<\/body>(?![\s\S]*<\/body>)/,conta+'</body>'):html+conta;
   document.open();document.write(html);document.close();
 }
