@@ -352,7 +352,7 @@ var LN_CSS=':root{--bg:#F6F1EA;--card:#FFFDFA;--ink:#2B211C;--mute:#7A6A5F;--lin
  '#tgbelldd{position:fixed;z-index:9990;width:min(380px,calc(100vw - 24px));max-height:70vh;overflow:auto;background:#FFFDFA;border:1px solid #E8DED3;border-radius:18px;box-shadow:0 24px 60px -20px rgba(43,33,28,.35);font-family:"DM Sans",sans-serif;color:#2B211C}'+
  '#tgbelldd .it{display:flex;gap:10px;align-items:flex-start;padding:11px 16px;border-top:1px solid #F0E7DD;cursor:pointer;font-size:14px;line-height:1.4}#tgbelldd .it:hover{background:#F6F1EA}'+
  '.tgml{border:1px solid #E8DED3;border-radius:16px;padding:14px 16px;margin-bottom:10px;cursor:pointer;background:#FFFDFA}.tgml.lido{opacity:.62}'+
- '.tgpill{font:inherit;font-size:13px;border-radius:30px;padding:7px 14px;border:1px solid #E8DED3;background:#FFFDFA;color:#2B211C;cursor:pointer}.tgpill.on{background:#2B211C;color:#F6F1EA;border-color:#2B211C}';
+ '.tgpill{font:inherit;font-size:13px;border-radius:30px;padding:7px 14px;border:1px solid #E8DED3;background:#FFFDFA;color:#2B211C;cursor:pointer}.tgpill.on{background:#2B211C;color:#F6F1EA;border-color:#2B211C}#ctform{border-top-color:#9C6F57!important}';
 function lnView(){try{return (typeof P!=='undefined'&&P&&P.view)||''}catch(e){return ''}}
 function lnAplica(){
  if(!document.querySelector('#sb'))return;
@@ -396,6 +396,25 @@ document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.targe
  dd.querySelectorAll('.it[data-g]').forEach(function(it){it.onclick=function(){var g=it.getAttribute('data-g');dd.remove();var nb=document.querySelector('#sbnav [data-go="'+g+'"]');if(nb)nb.click()}});
 },true);
 setInterval(lnAplica,400);
+
+// ---------- conteúdo: fotos/vídeo e agendar no Instagram ----------
+window.TG_ctAcao=async function(acao){
+ var c=(typeof CTD!=='undefined')?CTD:null;if(!c)return;
+ if(!String(c.t||'').trim()){alert('Escreva o tema do conteúdo primeiro.');return}
+ if(acao=='agendar'){
+  if(!c.dt||!c.h){alert('Para agendar, escolha a data e o horário da publicação.');return}
+  var ig=(await sb.rpc('ig_status')).data||{};if(!ig.conectado&&!ig.username){alert('O Instagram ainda não está conectado. Toque em 📲 Instagram, no topo da página.');return}
+  if(!/^(Post|Carrossel|Reels|Vídeo)$/.test(c.f||'Post')){alert('Por enquanto o agendamento automático funciona para Post, Carrossel, Reels e Vídeo. Stories e Live são feitos pelo app do Instagram.');return}
+  c.st='agendado';
+ }
+ if(!c.id)c.id=Date.now();var id=String(c.id);
+ var bs=document.querySelector('[data-ctsave]');if(bs)bs.click();
+ if(acao=='midia'){setTimeout(function(){TG_midia(id)},350);return}
+ var n=(await sb.from('conteudo_midia').select('id',{count:'exact',head:true}).eq('cont_id',id)).count||0;
+ var quando=new Date(c.dt+'T12:00').toLocaleDateString('pt-BR',{day:'numeric',month:'long'})+' às '+c.h;
+ if(!n){alert('Agendado para '+quando+'. Agora anexe a foto ou o vídeo: sem mídia o post não é publicado.');setTimeout(function(){TG_midia(id)},350)}
+ else alert('Pronto! O post vai para o Instagram em '+quando+', com a legenda que está no card.');
+};
 
 // ---------- abre o sistema ----------
 async function abrir(){
