@@ -275,6 +275,7 @@ function tgFmt(s){return tgEsc(s).replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').repl
 async function tgApi(qs,corpo){var s=(await sb.auth.getSession()).data.session;var r=await fetch(SUPA+'/functions/v1/agentes-chat'+qs,{method:corpo?'POST':'GET',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(s&&s.access_token),apikey:ANON},body:corpo?JSON.stringify(corpo):undefined});return r.json().catch(function(){return {erro:'sem resposta'}})}
 var TGC={ag:'tessa',ocupado:false};
 function tgCss(){if(document.getElementById('tgacss'))return;var st=document.createElement('style');st.id='tgacss';st.textContent=
+ '#ai{display:none!important}'+
  '#tgdock{position:fixed;right:18px;bottom:18px;z-index:9998;display:flex;align-items:center;gap:8px;font-family:-apple-system,BlinkMacSystemFont,sans-serif}'+
  '#tgdock button{border:0;background:none;padding:0;cursor:pointer}'+
  '#tgdock .tgmain{display:flex;align-items:center;gap:10px;background:#2B211C;color:#F7F2EC;border-radius:40px;padding:6px 16px 6px 6px;box-shadow:0 10px 30px rgba(43,33,28,.35);font-weight:600;font-size:14px}'+
