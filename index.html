@@ -325,6 +325,78 @@ window.TG_timeEnvia=async function(){if(TGC.ocupado)return;var inp=document.getE
  var j=await tgApi('',{agente:a.id,texto:t,quem:tgQuem()});TGC.ocupado=false;var e=document.getElementById('tgesp');
  if(TGC.ag!=a.id)return;if(e)e.outerHTML='<div class="tgb ela">'+tgFmt(j.resposta||('Não consegui responder agora'+(j.erro?' ('+j.erro+')':'')+'. Tenta de novo?'))+'</div>';var bb=document.getElementById('tgbody');if(bb)bb.scrollTop=bb.scrollHeight};
 
+// ---------- visual Linho (cores, fontes, ícones, sininho, e-mail e CRM no menu) ----------
+var LN_IC={year:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',crm:'<circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M16 4.5a3 3 0 0 1 0 6"/><path d="M18 14a5 5 0 0 1 3 5"/>',cont:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6"/>',stock:'<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/>',cli:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',mala:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',proj:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',preco:'<path d="M3 12V3h9l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/>',prod:'<path d="M12 7a2 2 0 1 1 2-2c0 1-2 1.5-2 3"/><path d="M12 8l9 7H3z"/>',fin:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M16 15h2"/>',docs:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>',acc:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',al:'<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>'};
+var LN_CSS=':root{--bg:#F6F1EA;--card:#FFFDFA;--ink:#2B211C;--mute:#7A6A5F;--line:#E8DED3;--acc:#9C6F57;--ok:#6F8F6A}'+
+ 'html,body{background:#F6F1EA!important;font-family:"DM Sans",system-ui,sans-serif!important;color:#2B211C}'+
+ 'h2{font-family:"Cormorant Garamond",serif!important;font-weight:600!important;letter-spacing:0!important;font-size:32px!important}'+
+ '#sb{background:#FBF8F3!important;border-right:1px solid #E8DED3!important;box-shadow:none!important}'+
+ '.ni{color:#5E5048!important;font-weight:500!important}.ni:hover{background:#F2EAE0!important;color:#2B211C!important}'+
+ '.ni.on{background:#EFE4D8!important;color:#2B211C!important;font-weight:600!important}.ni.on::before{background:#9C6F57!important}'+
+ '#sbnav .ni svg{color:currentColor!important;stroke-width:1.6!important}'+
+ '.nlab{color:#9E8E82!important;letter-spacing:.16em!important;font-weight:600!important}'+
+ '.btn{background:#2B211C!important;box-shadow:none!important;color:#F6F1EA!important}.btn:hover{background:#9C6F57!important;transform:none!important}'+
+ '.ghost{background:#FFFDFA!important;border:1px solid #E8DED3!important;color:#2B211C!important}.ghost:hover{border-color:#9C6F57!important}'+
+ '.tabs{background:#FFFDFA!important;border:1px solid #E8DED3!important;box-shadow:none!important;border-radius:30px!important}.tabs button{border-radius:30px!important;color:#5E5048!important}.tabs button.on{background:#2B211C!important;color:#F6F1EA!important}'+
+ '.box,.mc,.sum div{border-color:#E8DED3!important;box-shadow:none!important;background:#FFFDFA!important}'+
+ '.mc,.mc:nth-child(n){border-left-color:#E8DED3!important}.mc.now{border-left-color:#9C6F57!important}.mc:hover{box-shadow:0 10px 24px -16px rgba(43,33,28,.35)!important}'+
+ '.sum div:nth-child(n){border-top:3px solid #E8DED3!important}'+
+ '.bar{background:#EFE4D8!important}.bar i{background:#9C6F57!important}'+
+ 'input[type=checkbox],input[type=range]{accent-color:#9C6F57!important}.bd{background:#9C6F57!important}'+
+ 'select,input,textarea{border-color:#E8DED3!important;background:#FFFDFA!important}'+
+ 'input:focus,select:focus,textarea:focus,.ed:focus{border-color:#9C6F57!important;box-shadow:0 0 0 3px rgba(156,111,87,.18)!important}'+
+ '#bell{background:#FFFDFA!important;border:1px solid #E8DED3!important;color:#2B211C!important}'+
+ '.dgb{border-left-color:#9C6F57!important}#wsb .wsel{border-color:#E8DED3!important;background:#FFFDFA!important}'+
+ '.cs:hover{background:rgba(156,111,87,.1)!important}.dd{border-color:#9C6F57!important}.ph.add{border-color:#9C6F57!important;color:#9C6F57!important}'+
+ '.tgpl{font-family:"Pinyon Script",cursive;font-size:84px;line-height:.95;color:#9C6F57;margin:2px 0 0}.tgplsub{font-family:"Cormorant Garamond",serif;font-size:22px;color:#2B211C;margin:0 0 18px}'+
+ '#tgbelldd{position:fixed;z-index:9990;width:min(380px,calc(100vw - 24px));max-height:70vh;overflow:auto;background:#FFFDFA;border:1px solid #E8DED3;border-radius:18px;box-shadow:0 24px 60px -20px rgba(43,33,28,.35);font-family:"DM Sans",sans-serif;color:#2B211C}'+
+ '#tgbelldd .it{display:flex;gap:10px;align-items:flex-start;padding:11px 16px;border-top:1px solid #F0E7DD;cursor:pointer;font-size:14px;line-height:1.4}#tgbelldd .it:hover{background:#F6F1EA}'+
+ '.tgml{border:1px solid #E8DED3;border-radius:16px;padding:14px 16px;margin-bottom:10px;cursor:pointer;background:#FFFDFA}.tgml.lido{opacity:.62}'+
+ '.tgpill{font:inherit;font-size:13px;border-radius:30px;padding:7px 14px;border:1px solid #E8DED3;background:#FFFDFA;color:#2B211C;cursor:pointer}.tgpill.on{background:#2B211C;color:#F6F1EA;border-color:#2B211C}';
+function lnView(){try{return (typeof P!=='undefined'&&P&&P.view)||''}catch(e){return ''}}
+function lnAplica(){
+ if(!document.querySelector('#sb'))return;
+ if(!document.getElementById('tglinho')){var l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:wght@500;600&family=DM+Sans:wght@400;500;600;700&display=swap';document.head.appendChild(l);var s=document.createElement('style');s.id='tglinho';s.textContent=LN_CSS;document.head.appendChild(s)}
+ // ícones finos e iguais no menu
+ document.querySelectorAll('#sbnav .ni[data-v]').forEach(function(b){var k=b.getAttribute('data-v'),sv=b.querySelector('svg');if(LN_IC[k]&&sv&&sv.dataset.ln!=k){sv.innerHTML=LN_IC[k];sv.dataset.ln=k}
+  if(k=='mail'&&typeof MAILN!=='undefined'){var bd=b.querySelector('.tgmb');if(MAILN&&!bd){b.insertAdjacentHTML('beforeend','<i class="bd tgmb">'+MAILN+'</i>')}else if(bd){if(!MAILN)bd.remove();else bd.textContent=MAILN}}});
+ var v=lnView(),m=document.getElementById('m');
+ // Planner em letra cursiva
+ if(v=='year'&&m&&!m.querySelector('.tgpl')){var h2=m.querySelector('h2');if(h2&&/Calend/i.test(h2.textContent))h2.style.display='none';var mes=new Date().toLocaleDateString('pt-BR',{month:'long',year:'numeric'});m.insertAdjacentHTML('afterbegin','<div class="tgpl">Planner</div><div class="tgplsub">'+mes.charAt(0).toUpperCase()+mes.slice(1)+'</div>')}
+ var mp=document.getElementById('tgmailpage');if(mp&&!mp.dataset.ok){mp.dataset.ok=1;lnMail(mp)}
+ var cp=document.getElementById('tgcrmpage');if(cp&&!cp.dataset.ok){cp.dataset.ok=1;cp.innerHTML='<h2 style="margin:0 0 6px">CRM</h2><div class="box" style="padding:22px"><p style="margin:0 0 8px;font-size:15px"><b>O CRM da Tellure vai morar aqui.</b></p><p style="margin:0;color:#7A6A5F;font-size:14px;line-height:1.55">Ligado aos clientes: em que etapa cada cliente está, última compra, próximos contatos e oportunidades. A página está reservada e será montada na próxima etapa.</p></div>'}
+}
+async function lnMail(box){
+ var st=(await sb.rpc('email_status')).data||{},so=true;
+ if(!st.conectado){box.innerHTML='<h2 style="margin:0 0 10px">E-mail</h2><div class="box" style="padding:20px"><p style="margin:0 0 12px">O e-mail da Tellure ainda não está conectado.</p><button class="btn" onclick="TG_email()">Conectar e-mail</button></div>';return}
+ box.innerHTML='<div class="top" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">E-mail</h2><span style="flex:1"></span><button class="ghost" id="tgmbusca">Buscar novos</button><button class="ghost" onclick="window.open(\'https://mail.google.com/mail/?authuser='+encodeURIComponent(st.email||'')+'\',\'_blank\')">Abrir Gmail</button></div>'+
+  '<p style="margin:4px 0 14px;color:#7A6A5F;font-size:13.5px">'+esc(st.email||'')+' · a Tessa separa o que é importante e resume cada e-mail.</p>'+
+  '<div style="display:flex;gap:8px;margin-bottom:12px"><button class="tgpill on" id="tgmi">Importantes</button><button class="tgpill" id="tgmt">Todos</button></div><div id="tgmlist"></div>';
+ var bi=box.querySelector('#tgmi'),bt=box.querySelector('#tgmt');
+ bi.onclick=function(){so=true;bi.classList.add('on');bt.classList.remove('on');lista()};bt.onclick=function(){so=false;bt.classList.add('on');bi.classList.remove('on');lista()};
+ box.querySelector('#tgmbusca').onclick=async function(){this.disabled=true;this.textContent='Buscando…';var j=await tgMailChama('buscar');this.disabled=false;this.textContent='Buscar novos';if(j.erro)alert(j.erro);lista()};
+ async function lista(){var q=sb.from('email_mensagens').select('uid,de,de_email,assunto,recebido_em,categoria,resumo,importante,precisa_resposta,lido_pela_equipe,trecho').order('recebido_em',{ascending:false}).limit(60);if(so)q=q.eq('importante',true);
+  var L=(await q).data||[],el=box.querySelector('#tgmlist');if(!el)return;el.innerHTML=L.length?'':'<div style="color:#7A6A5F;padding:12px 0">Nada por aqui.</div>';
+  L.forEach(function(e){var d=document.createElement('div');d.className='tgml'+(e.lido_pela_equipe?' lido':'');
+   d.innerHTML='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="background:#EFE4D8;color:#6E4F3E;border-radius:8px;padding:2px 9px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em">'+esc(e.categoria||'e-mail')+'</span>'+(e.precisa_resposta?'<span style="color:#A4452F;font-size:11px;font-weight:700">RESPONDER</span>':'')+'<span style="flex:1"></span><span style="color:#7A6A5F;font-size:12px">'+new Date(e.recebido_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</span></div>'+
+    '<div style="font-weight:600;margin-top:7px;font-size:15px">'+esc(e.assunto||'')+'</div><div style="font-size:12.5px;color:#7A6A5F">'+esc(e.de||'')+' · '+esc(e.de_email||'')+'</div>'+(e.resumo?'<div style="font-size:14px;margin-top:7px;line-height:1.5">'+esc(e.resumo)+'</div>':'')+
+    '<div class="tgtx" style="display:none;white-space:pre-wrap;font-size:13.5px;color:#4A3D35;margin-top:10px;border-top:1px solid #F0E7DD;padding-top:10px">'+esc(e.trecho||'')+'</div>';
+   d.onclick=function(){var t=d.querySelector('.tgtx');t.style.display=t.style.display=='none'?'block':'none';if(!e.lido_pela_equipe){e.lido_pela_equipe=true;d.classList.add('lido');sb.from('email_mensagens').update({lido_pela_equipe:true}).eq('uid',e.uid).then(TG_mailConta)}};el.appendChild(d)})}
+ lista();
+}
+// sininho: os avisos abrem ali mesmo, sem trocar de página
+document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('#bell');var dd=document.getElementById('tgbelldd');
+ if(!b){if(dd&&!ev.target.closest('#tgbelldd'))dd.remove();return}
+ ev.preventDefault();ev.stopPropagation();if(dd){dd.remove();return}
+ var A=[];try{A=alerts()}catch(e){}
+ var r=b.getBoundingClientRect();dd=document.createElement('div');dd.id='tgbelldd';dd.style.top=(r.bottom+8)+'px';dd.style.right=Math.max(12,window.innerWidth-r.right)+'px';
+ dd.innerHTML='<div style="display:flex;align-items:center;padding:14px 16px"><b style="font-family:\'Cormorant Garamond\',serif;font-size:22px">Avisos</b><span style="flex:1"></span><span style="font-size:12.5px;color:#7A6A5F">'+A.length+(A.length==1?' aviso':' avisos')+'</span></div>'+
+  (A.length?A.map(function(a){return '<div class="it" data-g="'+esc(a.g||'')+'"><span style="flex:none;width:8px;height:8px;border-radius:50%;margin-top:7px;background:'+(a.k==2?'#A4452F':'#C8902E')+'"></span><span>'+esc(a.t)+'</span></div>'}).join(''):'<div class="it" style="cursor:default;color:#7A6A5F">Tudo em ordem por aqui.</div>');
+ document.body.appendChild(dd);
+ dd.querySelectorAll('.it[data-g]').forEach(function(it){it.onclick=function(){var g=it.getAttribute('data-g');dd.remove();var nb=document.querySelector('#sbnav [data-go="'+g+'"]');if(nb)nb.click()}});
+},true);
+setInterval(lnAplica,400);
+
 // ---------- abre o sistema ----------
 async function abrir(){
   box.innerHTML='<div class="tg-load">'+marca()+'<span>Abrindo o Tellure Gestão…</span></div>';
@@ -332,7 +404,7 @@ async function abrir(){
   var r=await sb.from('app_fonte').select('html').eq('id','main').maybeSingle();
   if(r.error||!r.data){box.innerHTML='<div class="tg-card">'+marca()+'<p class="tg-sub">O sistema ainda está sendo preparado. Volte em alguns minutos.</p><button onclick="TG_sair()">Sair</button></div>';return}
   var html=r.data.html;
-  var conta='<script>(function(){function p(){var f=document.querySelector("#sb .foot");if(!f){setTimeout(p,300);return}if(document.getElementById("tgconta"))return;var d=document.createElement("div");d.id="tgconta";d.style.cssText="display:flex;flex-wrap:wrap;gap:6px;padding:0 10px";d.innerHTML=\'<button class="ghost" id="tgmailbtn" style="width:100%;font-size:13px;padding:8px" onclick="TG_email()">📧 E-mails</button><button class="ghost" style="flex:1;font-size:12px;padding:6px" onclick="TG_senha()">Trocar senha</button><button class="ghost" style="flex:1;font-size:12px;padding:6px" onclick="TG_sair()">Sair</button>\';f.parentNode.insertBefore(d,f.nextSibling)}p()})();<\/script>';
+  var conta='<script>(function(){function p(){var f=document.querySelector("#sb .foot");if(!f){setTimeout(p,300);return}if(document.getElementById("tgconta"))return;var d=document.createElement("div");d.id="tgconta";d.style.cssText="display:flex;flex-wrap:wrap;gap:6px;padding:0 10px";d.innerHTML=\'<button class="ghost" style="flex:1;font-size:12px;padding:6px" onclick="TG_senha()">Trocar senha</button><button class="ghost" style="flex:1;font-size:12px;padding:6px" onclick="TG_sair()">Sair</button>\';f.parentNode.insertBefore(d,f.nextSibling)}p()})();<\/script>';
   html=html.indexOf('</body>')>=0?html.replace(/<\/body>(?![\s\S]*<\/body>)/,conta+'</body>'):html+conta;
   document.open();document.write(html);document.close();
 }
