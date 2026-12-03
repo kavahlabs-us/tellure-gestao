@@ -246,6 +246,84 @@ window.TG_midia=async function(contId){
     st.textContent='';this.value='';lista()};
 };
 
+// ---------- time de agentes: chats dentro do sistema ----------
+var TGA=[
+ {id:'tessa',n:'Tessa',r:'Coordenadora',c:'#3A2A22',a:'fone',d:'Fala com você e com todo o time. É a mesma conversa do WhatsApp.'},
+ {id:'tellu',n:'Tellu',r:'Atendimento às clientes',c:'#EBD3C6',a:'laco',d:'Modo de teste: escreva como se fosse uma cliente. Nada é enviado a ninguém.'},
+ {id:'olivia',n:'Olívia',r:'Operação e site',c:'#DCE0CE',a:'v',d:'Estoque, peso e medidas, categorias e produtos incompletos do site.'},
+ {id:'cora',n:'Cora',r:'Planejamento de conteúdo',c:'#EBDCC3',a:'s',d:'Monta e refaz a semana de posts e cuida do briefing.'},
+ {id:'clara',n:'Clara',r:'Textos e legendas',c:'#F2DDD6',a:'p',d:'Descrições das peças no site e legendas dos posts. Mostra antes de publicar.'},
+ {id:'vivi',n:'Vivi',r:'Anúncios',c:'#E4C8B6',a:'g',d:'Lê os anúncios do Meta e sugere. Não mexe em nada.'},
+ {id:'fina',n:'Fina',r:'Financeiro',c:'#DDD8CF',a:'m',d:'Números do mês, contas a pagar e atrasadas.'},
+ {id:'orla',n:'Orla',r:'Organização',c:'#D6DEE0',a:'o',d:'Pauta da reunião de segunda e tarefas.'}];
+var TGV={year:['tessa'],d:['tessa'],cont:['cora','clara'],stock:['olivia'],prod:['olivia','clara'],preco:['olivia'],mala:['olivia'],fin:['fina'],caixa:['fina'],bills:['fina'],vend:['vivi','fina'],proj:['orla'],cli:['tellu']};
+function tgRobo(ag,sz){var dark=ag.id=='tessa',tr='#2B211C',ac=dark?'#E3C3AE':'#C9A08A',face=dark?'#F7F2EC':'#FFFDFA',x='';
+ x+='<line x1="32" y1="16" x2="32" y2="9" stroke="'+tr+'" stroke-width="2.2" stroke-linecap="round"/><circle cx="32" cy="7.5" r="3.4" fill="'+ac+'" stroke="'+tr+'" stroke-width="1.6"/>';
+ x+='<rect x="9" y="29" width="6" height="12" rx="2.5" fill="'+ac+'" stroke="'+tr+'" stroke-width="1.6"/><rect x="49" y="29" width="6" height="12" rx="2.5" fill="'+ac+'" stroke="'+tr+'" stroke-width="1.6"/>';
+ x+='<rect x="14" y="16" width="36" height="32" rx="11" fill="'+face+'" stroke="'+tr+'" stroke-width="2.2"/><rect x="19" y="21" width="26" height="15" rx="7" fill="'+tr+'"/>';
+ x+='<ellipse cx="26" cy="28.5" rx="2.8" ry="3.4" fill="#9FE0D2"/><ellipse cx="38" cy="28.5" rx="2.8" ry="3.4" fill="#9FE0D2"/><path d="M28,42 Q32,45 36,42" fill="none" stroke="'+tr+'" stroke-width="1.6" stroke-linecap="round"/>';
+ x+='<circle cx="19" cy="42" r="2.3" fill="#F0B9A8"/><circle cx="45" cy="42" r="2.3" fill="#F0B9A8"/>';
+ if(ag.a=='fone')x+='<path d="M11,30 Q32,2 53,30" fill="none" stroke="'+ac+'" stroke-width="3" stroke-linecap="round"/>';
+ else if(ag.a=='laco')x+='<path d="M46,17 l-7,-5 l0,10 z M46,17 l7,-5 l0,10 z" fill="#E59A9A" stroke="'+tr+'" stroke-width="1.3" stroke-linejoin="round"/>';
+ else if(ag.a=='o')x+='<circle cx="26" cy="28.5" r="5.5" fill="none" stroke="'+ac+'" stroke-width="1.8"/><circle cx="38" cy="28.5" r="5.5" fill="none" stroke="'+ac+'" stroke-width="1.8"/><line x1="31.5" y1="28.5" x2="32.5" y2="28.5" stroke="'+ac+'" stroke-width="1.8"/>';
+ else{var s={v:'✓',s:'✦',p:'✎',g:'↗',m:'$'}[ag.a];x+='<circle cx="51" cy="46" r="7.5" fill="'+ac+'" stroke="'+tr+'" stroke-width="1.4"/><text x="51" y="50" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="10" fill="'+tr+'">'+s+'</text>'}
+ return '<span style="display:inline-flex;width:'+sz+'px;height:'+sz+'px;border-radius:50%;background:'+ag.c+';align-items:center;justify-content:center;flex:none;box-shadow:0 0 0 2px #fff,0 0 0 3.5px '+ag.c+'"><svg viewBox="0 0 64 56" width="'+Math.round(sz*.78)+'" height="'+Math.round(sz*.7)+'">'+x+'</svg></span>'}
+function tgAg(id){return TGA.filter(function(a){return a.id==id})[0]||TGA[0]}
+function tgQuem(){try{return localStorage.getItem('tg-quem')||''}catch(e){return ''}}
+function tgEsc(s){return String(s||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function tgFmt(s){return tgEsc(s).replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/\*([^*\n]+)\*/g,'<b>$1</b>').replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" style="color:inherit">$1</a>').replace(/\n/g,'<br>')}
+async function tgApi(qs,corpo){var s=(await sb.auth.getSession()).data.session;var r=await fetch(SUPA+'/functions/v1/agentes-chat'+qs,{method:corpo?'POST':'GET',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(s&&s.access_token),apikey:ANON},body:corpo?JSON.stringify(corpo):undefined});return r.json().catch(function(){return {erro:'sem resposta'}})}
+var TGC={ag:'tessa',ocupado:false};
+function tgCss(){if(document.getElementById('tgacss'))return;var st=document.createElement('style');st.id='tgacss';st.textContent=
+ '#tgdock{position:fixed;right:18px;bottom:18px;z-index:9998;display:flex;align-items:center;gap:8px;font-family:-apple-system,BlinkMacSystemFont,sans-serif}'+
+ '#tgdock button{border:0;background:none;padding:0;cursor:pointer}'+
+ '#tgdock .tgmain{display:flex;align-items:center;gap:10px;background:#2B211C;color:#F7F2EC;border-radius:40px;padding:6px 16px 6px 6px;box-shadow:0 10px 30px rgba(43,33,28,.35);font-weight:600;font-size:14px}'+
+ '#tgdock .tgmini{transition:transform .15s}#tgdock .tgmini:hover{transform:translateY(-3px)}'+
+ '#tgpanel{position:fixed;z-index:9999;right:18px;bottom:18px;width:420px;max-width:calc(100vw - 24px);height:min(680px,calc(100vh - 36px));background:#F7F2EC;border-radius:24px;box-shadow:0 30px 80px rgba(43,33,28,.35);display:flex;flex-direction:column;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,sans-serif;color:#2B211C}'+
+ '@media(max-width:600px){#tgpanel{right:0;bottom:0;width:100vw;max-width:100vw;height:100dvh;border-radius:0}#tgdock{right:12px;bottom:12px}#tgdock .tgmain span.tgtx{display:none}#tgdock .tgmain{padding:6px}}'+
+ '#tgpanel .tgtabs{display:flex;gap:8px;overflow-x:auto;padding:12px 14px 10px;background:#2B211C;scrollbar-width:none}'+
+ '#tgpanel .tgtab{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:#CDBFB4;border:0;background:none;cursor:pointer;padding:2px 3px;opacity:.75;flex:none}'+
+ '#tgpanel .tgtab.on{opacity:1;color:#fff;font-weight:700}'+
+ '#tgpanel .tghead{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #E6DBD0;background:#FFFDFA}'+
+ '#tgpanel .tgbody{flex:1;overflow-y:auto;padding:16px 14px;display:flex;flex-direction:column;gap:10px}'+
+ '#tgpanel .tgb{max-width:86%;padding:10px 13px;border-radius:16px;font-size:14px;line-height:1.45;word-wrap:break-word}'+
+ '#tgpanel .tgb.eu{align-self:flex-end;background:#2B211C;color:#F7F2EC;border-bottom-right-radius:5px}'+
+ '#tgpanel .tgb.ela{align-self:flex-start;background:#FFFDFA;border:1px solid #E6DBD0;border-bottom-left-radius:5px}'+
+ '#tgpanel .tgfoot{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #E6DBD0;background:#FFFDFA}'+
+ '#tgpanel textarea{flex:1;border:1px solid #E6DBD0;border-radius:14px;padding:10px 12px;font:inherit;font-size:14px;resize:none;max-height:120px;background:#F7F2EC;color:#2B211C;outline:none}'+
+ '#tgpanel .tgsend{border:0;background:#9C6F57;color:#fff;border-radius:14px;padding:0 16px;font-weight:700;cursor:pointer}'+
+ '#tgpanel .tgx{margin-left:auto;border:0;background:none;font-size:22px;cursor:pointer;color:#6E5D52}'+
+ '#tgpanel .tgq{font-size:12px;border:1px solid #E6DBD0;border-radius:20px;padding:4px 10px;background:#F7F2EC;cursor:pointer;color:#6E5D52}'+
+ '#tgpanel .tgsug{display:flex;flex-wrap:wrap;gap:6px}#tgpanel .tgsug button{border:1px solid #E6DBD0;background:#FFFDFA;border-radius:16px;padding:6px 11px;font-size:12.5px;cursor:pointer;color:#2B211C}'+
+ '@keyframes tgp{0%,80%,100%{opacity:.25}40%{opacity:1}}#tgpanel .tgdots span{display:inline-block;width:6px;height:6px;border-radius:50%;background:#9C6F57;margin:0 2px;animation:tgp 1.2s infinite}#tgpanel .tgdots span:nth-child(2){animation-delay:.2s}#tgpanel .tgdots span:nth-child(3){animation-delay:.4s}';
+ document.head.appendChild(st)}
+var TGSUG={tessa:['Como foram as vendas ontem?','Tem algum pedido parado?','O que as agentes fizeram hoje?'],tellu:['Oi! Vocês têm legging preta no M?','Quanto fica o frete?','Quero ser parceira da marca'],olivia:['Quais produtos estão incompletos no site?','Chegaram 10 Top Pulse preto M','Qual o estoque do Motion Pants?'],cora:['Monta a semana que vem','Como está o calendário dessa semana?','Mostra o briefing'],clara:['Escreve a descrição do Top Pulse','Quais legendas faltam essa semana?'],vivi:['Como estão os anúncios?','Qual anúncio está vendendo mais?'],fina:['Como está o mês?','O que tem para pagar essa semana?'],orla:['Monta a pauta de segunda','Quais tarefas estão abertas?']};
+function tgView(){try{return (typeof P!=='undefined'&&P&&P.view)||''}catch(e){return ''}}
+function tgDock(){if(!document.querySelector('#sb'))return;tgCss();var d=document.getElementById('tgdock');if(!d){d=document.createElement('div');d.id='tgdock';document.body.appendChild(d)}
+ if(document.getElementById('tgpanel')){d.style.display='none';return}d.style.display='flex';
+ var v=tgView(),extra=(TGV[v]||[]).filter(function(x){return x!='tessa'}),chave=v+'|'+extra.join(',');if(d.dataset.k==chave)return;d.dataset.k=chave;
+ d.innerHTML=extra.map(function(id){var a=tgAg(id);return '<button class="tgmini" title="Falar com a '+a.n+' ('+a.r+')" onclick="TG_time(\''+id+'\')">'+tgRobo(a,46)+'</button>'}).join('')+'<button class="tgmain" onclick="TG_time(\'tessa\')">'+tgRobo(TGA[0],40)+'<span class="tgtx">Falar com a Tessa</span></button>'}
+setInterval(tgDock,800);
+window.TG_time=function(id){tgCss();TGC.ag=id||'tessa';var p=document.getElementById('tgpanel');if(!p){p=document.createElement('div');p.id='tgpanel';document.body.appendChild(p)}tgDock();
+ if(!tgQuem()){p.innerHTML='<div class="tghead">'+tgRobo(TGA[0],38)+'<div><b>Oi! Quem está falando?</b><div style="font-size:12px;color:#6E5D52">A Tessa reconhece você, igual no WhatsApp</div></div><button class="tgx" onclick="TG_timeFecha()">×</button></div><div class="tgbody" style="justify-content:center;align-items:center;gap:14px"><button class="tgsend" style="padding:14px 40px;font-size:16px" onclick="localStorage.setItem(\'tg-quem\',\'Brenda\');TG_time(\''+TGC.ag+'\')">Brenda</button><button class="tgsend" style="padding:14px 40px;font-size:16px;background:#2B211C" onclick="localStorage.setItem(\'tg-quem\',\'Jaque\');TG_time(\''+TGC.ag+'\')">Jaque</button></div>';return}
+ var a=tgAg(TGC.ag);
+ p.innerHTML='<div class="tgtabs">'+TGA.map(function(x){return '<button class="tgtab'+(x.id==a.id?' on':'')+'" onclick="TG_time(\''+x.id+'\')">'+tgRobo(x,38)+x.n+'</button>'}).join('')+'</div>'+
+  '<div class="tghead">'+tgRobo(a,40)+'<div style="min-width:0"><b style="font-size:16px">'+a.n+'</b> <span style="font-size:12px;color:#9C6F57">'+a.r+'</span><div style="font-size:12px;color:#6E5D52;line-height:1.35">'+a.d+'</div></div><button class="tgx" title="Fechar" onclick="TG_timeFecha()">×</button></div>'+
+  '<div class="tgbody" id="tgbody"><div class="tgdots" style="align-self:center;margin-top:30px"><span></span><span></span><span></span></div></div>'+
+  '<div class="tgfoot"><textarea id="tgin" rows="1" placeholder="Escreva para a '+a.n+'…"></textarea><button class="tgsend" id="tgsend" onclick="TG_timeEnvia()">➤</button></div>'+
+  '<div style="font-size:11px;color:#9C8E84;padding:0 14px 8px;background:#FFFDFA;display:flex;justify-content:space-between"><span>Falando como <b>'+tgQuem()+'</b></span><span class="tgq" onclick="localStorage.removeItem(\'tg-quem\');TG_time(\''+a.id+'\')">trocar</span></div>';
+ var inp=document.getElementById('tgin');inp.onkeydown=function(e){if(e.key=='Enter'&&!e.shiftKey){e.preventDefault();TG_timeEnvia()}};inp.oninput=function(){this.style.height='auto';this.style.height=Math.min(120,this.scrollHeight)+'px'};
+ if(window.matchMedia('(min-width:700px)').matches)inp.focus();
+ tgApi('?acao=historico&agente='+a.id+'&quem='+encodeURIComponent(tgQuem())).then(function(j){if(TGC.ag!=a.id)return;var b=document.getElementById('tgbody');if(!b)return;var ms=j.mensagens||[];
+  b.innerHTML=ms.length?ms.map(function(m){return '<div class="tgb '+(m.papel=='eu'?'eu':'ela')+'">'+tgFmt(m.texto)+'</div>'}).join(''):'<div style="text-align:center;color:#6E5D52;font-size:13px;margin:24px 0 6px">'+tgRobo(a,64)+'<p style="margin:12px 0 4px"><b>Oi, '+tgQuem()+'! Eu sou a '+a.n+'.</b></p><p style="margin:0 20px">'+a.d+'</p><p style="margin:10px 20px 0;font-size:12px">Se eu errar, é só me corrigir aqui. Eu guardo o ajuste e não repito.</p></div>';
+  b.insertAdjacentHTML('beforeend','<div class="tgsug">'+(TGSUG[a.id]||[]).map(function(s){return '<button onclick="document.getElementById(\'tgin\').value=this.textContent;TG_timeEnvia()">'+tgEsc(s)+'</button>'}).join('')+'</div>');b.scrollTop=b.scrollHeight})};
+window.TG_timeFecha=function(){var p=document.getElementById('tgpanel');if(p)p.remove();var d=document.getElementById('tgdock');if(d){d.dataset.k='';d.style.display='flex'}tgDock()};
+window.TG_timeEnvia=async function(){if(TGC.ocupado)return;var inp=document.getElementById('tgin'),t=(inp.value||'').trim();if(!t)return;var a=tgAg(TGC.ag),b=document.getElementById('tgbody');
+ b.querySelectorAll('.tgsug').forEach(function(x){x.remove()});inp.value='';inp.style.height='auto';TGC.ocupado=true;
+ b.insertAdjacentHTML('beforeend','<div class="tgb eu">'+tgFmt(t)+'</div><div class="tgb ela" id="tgesp"><span class="tgdots"><span></span><span></span><span></span></span> <span style="font-size:12px;color:#6E5D52">'+a.n+' está trabalhando…</span></div>');b.scrollTop=b.scrollHeight;
+ var j=await tgApi('',{agente:a.id,texto:t,quem:tgQuem()});TGC.ocupado=false;var e=document.getElementById('tgesp');
+ if(TGC.ag!=a.id)return;if(e)e.outerHTML='<div class="tgb ela">'+tgFmt(j.resposta||('Não consegui responder agora'+(j.erro?' ('+j.erro+')':'')+'. Tenta de novo?'))+'</div>';var bb=document.getElementById('tgbody');if(bb)bb.scrollTop=bb.scrollHeight};
+
 // ---------- abre o sistema ----------
 async function abrir(){
   box.innerHTML='<div class="tg-load">'+marca()+'<span>Abrindo o Tellure Gestão…</span></div>';
