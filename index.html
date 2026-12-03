@@ -220,7 +220,10 @@ window.TG_midia=async function(contId){
   var cx=tgJanela('📷 Fotos e vídeo para publicar',
     '<div style="font-size:13px;color:#7A7F9A">Na ordem em que vão aparecer. Fotos viram JPG automaticamente. Vídeo: MP4 ou MOV, vertical, até 90 segundos para Reels.</div>'+
     '<div id="tgml" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-top:12px"></div>'+
-    '<label style="display:block;margin-top:12px;border:1.5px dashed #C9C3E6;border-radius:14px;padding:16px;text-align:center;cursor:pointer;color:#6C5CE7;font-weight:600">＋ Adicionar fotos ou vídeo<input id="tgmf" type="file" accept="image/*,video/*" multiple style="display:none"></label>'+
+    '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px">'+
+    '<label style="border:1.5px dashed #D9C7B8;border-radius:14px;padding:14px 6px;text-align:center;cursor:pointer;color:#9C6F57;font-weight:600;font-size:14px">🖼️ Fotos<input class="tgmfx" type="file" accept="image/*" multiple style="display:none"></label>'+
+    '<label style="border:1.5px dashed #D9C7B8;border-radius:14px;padding:14px 6px;text-align:center;cursor:pointer;color:#9C6F57;font-weight:600;font-size:14px">🎬 Vídeo<input class="tgmfx" type="file" accept="video/*,video/mp4,video/quicktime,.mov,.mp4" style="display:none"></label>'+
+    '<label style="border:1.5px dashed #D9C7B8;border-radius:14px;padding:14px 6px;text-align:center;cursor:pointer;color:#9C6F57;font-weight:600;font-size:14px">📁 Arquivos<input class="tgmfx" type="file" multiple style="display:none"></label></div>'+
     '<div id="tgms" style="font-size:12px;color:#7A7F9A;margin-top:8px"></div>',
     [{t:'Fechar'},{t:'Publicar agora',f:async function(c,fechar,b){if(!confirm('Publicar este conteúdo no Instagram agora?'))return;b.disabled=true;b.textContent='Publicando… (até 2 min)';
       var s=(await sb.auth.getSession()).data.session;var r=await fetch(SUPA+'/functions/v1/instagram-tellure?acao=publicar_agora',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(s&&s.access_token),apikey:ANON},body:JSON.stringify({cont_id:contId})});var j=await r.json().catch(function(){return {}});
@@ -237,13 +240,15 @@ window.TG_midia=async function(contId){
     return L.length;
   }
   var n=await lista();
-  cx.querySelector('#tgmf').onchange=async function(){var fs=[].slice.call(this.files||[]),st=cx.querySelector('#tgms'),u=(await sb.auth.getUser()).data.user;
-    for(var i=0;i<fs.length;i++){st.textContent='Enviando '+(i+1)+' de '+fs.length+'…';var f=await tgJpeg(fs[i]),video=/^video\//.test(fs[i].type),ext=video?((fs[i].name.split('.').pop()||'mp4').toLowerCase()):'jpg';
+  var envia=async function(){var fs=[].slice.call(this.files||[]),st=cx.querySelector('#tgms'),u=(await sb.auth.getUser()).data.user;
+    fs=fs.filter(function(f){if(f.size>50*1024*1024){alert(f.name+' tem '+Math.round(f.size/1048576)+' MB e o limite é 50 MB. Exporte o vídeo em 1080p (no app Fotos: Compartilhar › Opções, ou no CapCut ao exportar) e tente de novo.');return false}return true});
+    for(var i=0;i<fs.length;i++){st.textContent='Enviando '+(i+1)+' de '+fs.length+'…';var f=await tgJpeg(fs[i]),video=/^video\//.test(fs[i].type)||/\.(mov|mp4|m4v)$/i.test(fs[i].name),ext=video?((fs[i].name.split('.').pop()||'mp4').toLowerCase()):'jpg';
       var nome='ig-'+Date.now().toString(36)+Math.random().toString(36).slice(2,8)+'.'+ext;
-      var up=await sb.storage.from('arquivos').upload(nome,f,{contentType:video?(fs[i].type||'video/mp4'):'image/jpeg'});
+      var up=await sb.storage.from('arquivos').upload(nome,f,{contentType:video?(fs[i].type||(/\.mov$/i.test(fs[i].name)?'video/quicktime':'video/mp4')):'image/jpeg'});
       if(up.error){alert('Falhou o envio de '+fs[i].name+': '+up.error.message);continue}
       await sb.from('conteudo_midia').insert({cont_id:String(contId),arquivo:nome,tipo:video?(fs[i].type||'video/mp4'):'image/jpeg',ordem:n++,criado_por:u&&u.email})}
     st.textContent='';this.value='';lista()};
+  cx.querySelectorAll('.tgmfx').forEach(function(i){i.onchange=envia});
 };
 
 // ---------- time de agentes: chats dentro do sistema ----------
