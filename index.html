@@ -361,6 +361,7 @@ var LN_CSS=':root{--bg:#F6F1EA;--card:#FFFDFA;--ink:#2B211C;--mute:#7A6A5F;--lin
 function lnView(){try{return (typeof P!=='undefined'&&P&&P.view)||''}catch(e){return ''}}
 function lnAplica(){
  if(!document.querySelector('#sb'))return;
+ if(!document.getElementById('tgver')){var sv=document.getElementById('svst');if(sv)sv.insertAdjacentHTML('afterend','<div id="tgver" style="padding:0 10px;font-size:10.5px;color:#B5A396">versão 03/12 · 18h</div>')}
  if(!document.getElementById('tglinho')){var l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:wght@500;600&family=DM+Sans:wght@400;500;600;700&family=Caveat:wght@400;500&display=swap';document.head.appendChild(l);var s=document.createElement('style');s.id='tglinho';s.textContent=LN_CSS;document.head.appendChild(s)}
  // ícones finos e iguais no menu
  document.querySelectorAll('#sbnav .ni[data-v]').forEach(function(b){var k=b.getAttribute('data-v'),sv=b.querySelector('svg');if(LN_IC[k]&&sv&&sv.dataset.ln!=k){sv.innerHTML=LN_IC[k];sv.dataset.ln=k}
