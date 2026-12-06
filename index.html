@@ -130,22 +130,51 @@ window.TG_briefing=async function(){
   cx.querySelector('#tgbt').value=d.texto||'';cx.querySelector('#tgbd').value=d.datas||'';
 };
 
-window.TG_cora=function(semana,btn){
-  tgJanela('✨ Pedir a semana para a Cora',
-    '<div style="font-size:13px;color:#7A7F9A">Ela segue o seu briefing. Se quiser, deixe um recado só para esta semana (foco, peça, campanha, o que evitar).</div>'+
-    '<label style="'+LB+'">Recado para esta semana (opcional)</label><textarea id="tgrc" style="'+TA+';min-height:110px" placeholder="Ex.: foco no Top Pulse e no conjunto marrom; prévia da linha praia na sexta; mais Reels de treino"></textarea>'+
+window.TG_cora=async function(semana,btn){
+  var lr=await sb.from('cora_estrategias').select('id,titulo,texto').order('atualizado_em',{ascending:false});
+  var EST=lr.data||[];
+  var br=await sb.from('cora_briefing').select('estrategia_id').eq('id',1).maybeSingle();
+  var selId=String((br.data&&br.data.estrategia_id)||'');
+  if(selId&&!EST.some(function(e){return String(e.id)==selId}))selId='';
+  var opc='<option value="">Sem estratégia (só o briefing)</option>'+EST.map(function(e){return '<option value="'+e.id+'"'+(String(e.id)==selId?' selected':'')+'>'+esc(e.titulo)+'</option>'}).join('')+'<option value="nova">+ Nova estratégia</option>';
+  var cx=tgJanela('✨ Pedir a semana para a Cora',
+    '<div style="font-size:13px;color:#7A7F9A">Ela segue o seu briefing e a estratégia que você escolher. Se quiser, deixe também um recado só para esta semana.</div>'+
+    '<label style="'+LB+'">Estratégia da semana</label><select id="tges" style="'+TA+';resize:none;background:#fff;-webkit-appearance:none;appearance:none">'+opc+'</select>'+
+    '<div id="tgesbox" style="display:none"><input id="tgest" type="text" maxlength="80" placeholder="Nome. Ex.: Lançamento do conjunto marrom" style="'+TA+';resize:none;margin-top:8px">'+
+    '<textarea id="tgesx" style="'+TA+';min-height:130px;margin-top:8px" placeholder="Objetivo da semana, peças em foco, tipo de conteúdo, chamada para ação…"></textarea>'+
+    '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;color:#7A7F9A;margin-top:4px"><span>Fica salva para você escolher de novo depois. Se editar aqui, a versão salva é atualizada.</span><button type="button" id="tgesdel" style="font:inherit;font-size:12px;border:0;background:none;color:#B0382A;cursor:pointer;padding:4px;flex:none">Apagar esta</button></div></div>'+
+    '<label style="'+LB+'">Recado para esta semana (opcional)</label><textarea id="tgrc" style="'+TA+';min-height:90px" placeholder="Ex.: foco no Top Pulse e no conjunto marrom; prévia da linha praia na sexta; mais Reels de treino"></textarea>'+
     '<label style="display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:14px;cursor:pointer"><input type="checkbox" id="tgrf" checked style="width:20px;height:20px;margin:0;flex:none"><span>Refazer os rascunhos da Cora desta semana<br><span style="color:#7A7F9A;font-size:12px">Só os que ainda estão em Roteiro e que você não editou. Os que você já mexeu ficam.</span></span></label>',
-    [{t:'Cancelar'},{t:'Montar a semana',p:1,f:function(c,fechar){var rc=c.querySelector('#tgrc').value,rf=c.querySelector('#tgrf').checked;fechar();tgCoraRodar(semana,btn,rc,rf)}}]);
+    [{t:'Cancelar'},{t:'Montar a semana',p:1,f:async function(c,fechar,b){
+      var v=c.querySelector('#tges').value,ti=c.querySelector('#tgest').value.trim(),tx=c.querySelector('#tgesx').value.trim(),id=null;
+      b.disabled=true;b.textContent='Salvando…';
+      if(v==='nova'){
+        if(tx||ti){var ins=await sb.from('cora_estrategias').insert({titulo:ti||tx.slice(0,60),texto:tx}).select('id').single();
+          if(ins.error){b.disabled=false;b.textContent='Montar a semana';alert('Não consegui salvar a estratégia. Tente de novo.');return}id=ins.data.id}
+      }else if(v){
+        id=Number(v);var e=EST.filter(function(x){return String(x.id)==v})[0];
+        if(e&&(e.titulo!==ti||e.texto!==tx)&&(ti||tx))await sb.from('cora_estrategias').update({titulo:ti||e.titulo,texto:tx,atualizado_em:new Date().toISOString()}).eq('id',id);
+      }
+      await sb.from('cora_briefing').update({estrategia_id:id}).eq('id',1);
+      var rc=c.querySelector('#tgrc').value,rf=c.querySelector('#tgrf').checked;fechar();tgCoraRodar(semana,btn,rc,rf,id)}}]);
+  var se=cx.querySelector('#tges'),bx=cx.querySelector('#tgesbox'),ti=cx.querySelector('#tgest'),tx=cx.querySelector('#tgesx'),del=cx.querySelector('#tgesdel');
+  function mostra(){var v=se.value;if(!v){bx.style.display='none';return}bx.style.display='block';
+    if(v==='nova'){ti.value='';tx.value='';del.style.display='none';ti.focus()}
+    else{var e=EST.filter(function(x){return String(x.id)==v})[0]||{};ti.value=e.titulo||'';tx.value=e.texto||'';del.style.display=''}}
+  se.onchange=mostra;mostra();
+  del.onclick=async function(){var v=se.value;if(!v||v==='nova')return;if(!confirm('Apagar esta estratégia salva?'))return;
+    var r=await sb.from('cora_estrategias').delete().eq('id',Number(v));if(r.error){alert('Não consegui apagar.');return}
+    EST=EST.filter(function(x){return String(x.id)!=v});se.querySelector('option[value="'+v+'"]').remove();se.value='';mostra()};
 };
-async function tgCoraRodar(semana,btn,recado,refazer){
+async function tgCoraRodar(semana,btn,recado,refazer,estrategia){
   if(btn){if(btn.disabled)return;btn.disabled=true;btn.dataset.t=btn.textContent;btn.textContent='✨ A Cora está montando… (até 1 min)'}
   try{
     var s=(await sb.auth.getSession()).data.session;
-    var r=await fetch(SUPA+'/functions/v1/cora-conteudo',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(s&&s.access_token),apikey:ANON},body:JSON.stringify({semana:semana,recado:recado||'',refazer:!!refazer})});
+    var r=await fetch(SUPA+'/functions/v1/cora-conteudo',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(s&&s.access_token),apikey:ANON},body:JSON.stringify({semana:semana,recado:recado||'',refazer:!!refazer,estrategia_id:estrategia||null})});
     var j=await r.json().catch(function(){return {}});
     if(!r.ok||j.erro)alert('A Cora não conseguiu montar a semana agora. Tente de novo em alguns minutos.');
     else if(j.completa)alert('Esta semana já está completa. Para a Cora refazer, aperte de novo e deixe marcada a opção "Refazer os rascunhos da Cora".');else if(j.aviso)alert(j.aviso);
-    else alert('Pronto! A Cora colocou '+j.itens+' conteúdos nesta semana, na etapa Roteiro. Abra cada um para revisar; para aprovar, mude a etapa para Criando.');
+    else alert('Pronto! A Cora colocou '+j.itens+' conteúdos nesta semana'+(j.estrategia?' seguindo a estratégia "'+j.estrategia+'"':'')+', na etapa Roteiro. Abra cada um para revisar; para aprovar, mude a etapa para Criando.');
   }catch(e){alert('Sem conexão. Tente de novo.')}
   if(btn){btn.disabled=false;btn.textContent=btn.dataset.t||'✨ Cora: montar a semana'}
 }
@@ -357,11 +386,12 @@ var LN_CSS=':root{--bg:#F6F1EA;--card:#FFFDFA;--ink:#2B211C;--mute:#7A6A5F;--lin
  '#tgbelldd{position:fixed;z-index:9990;width:min(380px,calc(100vw - 24px));max-height:70vh;overflow:auto;background:#FFFDFA;border:1px solid #E8DED3;border-radius:18px;box-shadow:0 24px 60px -20px rgba(43,33,28,.35);font-family:"DM Sans",sans-serif;color:#2B211C}'+
  '#tgbelldd .it{display:flex;gap:10px;align-items:flex-start;padding:11px 16px;border-top:1px solid #F0E7DD;cursor:pointer;font-size:14px;line-height:1.4}#tgbelldd .it:hover{background:#F6F1EA}'+
  '.tgml{border:1px solid #E8DED3;border-radius:16px;padding:14px 16px;margin-bottom:10px;cursor:pointer;background:#FFFDFA}.tgml.lido{opacity:.62}'+
+ '.fm>div{min-width:0}.fm input[type=date],.fm input[type=time]{-webkit-appearance:none!important;appearance:none!important;display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;height:44px!important;min-height:44px!important;line-height:normal!important;text-align:left!important;box-sizing:border-box!important}.fm input::-webkit-date-and-time-value{text-align:left;margin:0}.fm select{height:44px}'+
  '.tgpill{font:inherit;font-size:13px;border-radius:30px;padding:7px 14px;border:1px solid #E8DED3;background:#FFFDFA;color:#2B211C;cursor:pointer}.tgpill.on{background:#2B211C;color:#F6F1EA;border-color:#2B211C}#ctform{border-top-color:#9C6F57!important}.ctth{display:block;position:relative;margin:-2px -2px 4px;border-radius:10px;overflow:hidden;aspect-ratio:4/5;background:#EFE4D8}.ctth img,.ctth video{width:100%;height:100%;object-fit:cover;display:block}.ctth i{position:absolute;right:6px;bottom:6px;font-style:normal;font-size:11px;color:#fff;background:rgba(43,33,28,.6);border-radius:20px;padding:2px 8px}.ctp{font-size:11.5px!important;padding:3px 10px!important}.tgstep{margin:0 0 14px}.tgsl{font-size:12px;color:#7A6A5F;font-weight:600;margin-bottom:6px}.tgsr{display:flex;gap:6px;flex-wrap:wrap}.tgsr button{display:inline-flex;align-items:center;gap:6px;border:1px solid #E8DED3;background:#FFFDFA;color:#5E5048;border-radius:30px;padding:7px 12px 7px 7px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}.tgsr button span{width:20px;height:20px;border-radius:50%;background:#EFE4D8;display:inline-flex;align-items:center;justify-content:center;font-size:11px}.tgsr button.feito{color:#9C6F57;border-color:#E3D2C4}.tgsr button.feito span{background:#E3D2C4}.tgsr button.on{background:#2B211C;color:#F6F1EA;border-color:#2B211C}.tgsr button.on span{background:#9C6F57;color:#fff}.tgsh{font-size:12.5px;color:#7A6A5F;margin-top:6px}';
 function lnView(){try{return (typeof P!=='undefined'&&P&&P.view)||''}catch(e){return ''}}
 function lnAplica(){
  if(!document.querySelector('#sb'))return;
- if(!document.getElementById('tgver')){var sv=document.getElementById('svst');if(sv)sv.insertAdjacentHTML('afterend','<div id="tgver" style="padding:0 10px;font-size:10.5px;color:#B5A396">versão 03/12 · 18h</div>')}
+ if(!document.getElementById('tgver')){var sv=document.getElementById('svst');if(sv)sv.insertAdjacentHTML('afterend','<div id="tgver" style="padding:0 10px;font-size:10.5px;color:#B5A396">versão 05/12 · 20h</div>')}
  if(!document.getElementById('tglinho')){var l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:wght@500;600&family=DM+Sans:wght@400;500;600;700&family=Caveat:wght@400;500&display=swap';document.head.appendChild(l);var s=document.createElement('style');s.id='tglinho';s.textContent=LN_CSS;document.head.appendChild(s)}
  // ícones finos e iguais no menu
  document.querySelectorAll('#sbnav .ni[data-v]').forEach(function(b){var k=b.getAttribute('data-v'),sv=b.querySelector('svg');if(LN_IC[k]&&sv&&sv.dataset.ln!=k){sv.innerHTML=LN_IC[k];sv.dataset.ln=k}
