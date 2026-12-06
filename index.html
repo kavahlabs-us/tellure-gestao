@@ -391,7 +391,7 @@ var LN_CSS=':root{--bg:#F6F1EA;--card:#FFFDFA;--ink:#2B211C;--mute:#7A6A5F;--lin
 function lnView(){try{return (typeof P!=='undefined'&&P&&P.view)||''}catch(e){return ''}}
 function lnAplica(){
  if(!document.querySelector('#sb'))return;
- if(!document.getElementById('tgver')){var sv=document.getElementById('svst');if(sv)sv.insertAdjacentHTML('afterend','<div id="tgver" style="padding:0 10px;font-size:10.5px;color:#B5A396">versão 05/12 · 20h</div>')}
+ if(!document.getElementById('tgver')){var sv=document.getElementById('svst');if(sv)sv.insertAdjacentHTML('afterend','<div id="tgver" style="padding:0 10px;font-size:10.5px;color:#B5A396">versão 05/12 · 21h</div>')}
  if(!document.getElementById('tglinho')){var l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:wght@500;600&family=DM+Sans:wght@400;500;600;700&family=Caveat:wght@400;500&display=swap';document.head.appendChild(l);var s=document.createElement('style');s.id='tglinho';s.textContent=LN_CSS;document.head.appendChild(s)}
  // ícones finos e iguais no menu
  document.querySelectorAll('#sbnav .ni[data-v]').forEach(function(b){var k=b.getAttribute('data-v'),sv=b.querySelector('svg');if(LN_IC[k]&&sv&&sv.dataset.ln!=k){sv.innerHTML=LN_IC[k];sv.dataset.ln=k}
@@ -473,6 +473,29 @@ function ctEtapas(){var f=document.getElementById('ctform');if(!f)return;var sel
  var dica={ideia:'Ainda é só uma ideia. Coloque data para ela entrar na semana.',roteiro:'A Cora planejou. Revise o roteiro e a legenda.',criando:'Gravando ou produzindo. Anexe a foto ou o vídeo quando estiver pronto.',pronto:'Tudo pronto. Toque em Agendado para ele sair sozinho no Instagram.',agendado:'Agendado: sai sozinho no Instagram no dia e horário do card.',publicado:'Já está no Instagram.'}[cur]||'';
  bx.querySelector('.tgsh').textContent=dica}
 setInterval(function(){try{ctThumbs();ctEtapas()}catch(e){}},700);
+
+// ---------- Canva: conexão ----------
+async function tgCanvaApi(corpo){var s=(await sb.auth.getSession()).data.session;var r=await fetch(SUPA+'/functions/v1/canva-auth',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+(s&&s.access_token),apikey:ANON},body:JSON.stringify(corpo)});return r.json().catch(function(){return {erro:'sem resposta'}})}
+var CVST=null;
+window.TG_canva=async function(){
+  var st=(await sb.rpc('canva_status')).data||{};CVST=st;
+  var info=st.conectado?'<div style="background:#E8F8F0;color:#0B7A4B;border-radius:14px;padding:12px;font-size:14px;margin-top:10px"><b>✅ Canva conectado'+(st.usuario?' ('+esc(st.usuario)+')':'')+'</b><br><span style="color:#3C8A66;font-size:12px">A Cora já pode criar as artes. Só troque os códigos abaixo se for usar outra integração.</span></div>':'<div style="background:#FFF4E5;color:#8A5300;border-radius:12px;padding:12px;font-size:14px;margin-top:10px">'+(st.configurado?'Códigos salvos, mas falta autorizar no Canva.':'Ainda não conectado.')+'</div>';
+  tgJanela('🎨 Canva da Tellure',
+    info+'<div style="font-size:13px;color:#7A7F9A;margin-top:12px">No portal do Canva (Your apps → seu app → Outside Canva → Configuration → Credentials), copie o Client ID e a Client secret e cole aqui.</div>'+
+    '<label style="'+LB+'">Client ID</label><input id="tgcvi" type="text" autocomplete="off" style="'+TA+';resize:none;font-family:monospace;font-size:13px" placeholder="OC-…">'+
+    '<label style="'+LB+'">Client secret</label><input id="tgcvs" type="password" autocomplete="off" style="'+TA+';resize:none;font-family:monospace;font-size:13px">'+
+    '<div style="font-size:12px;color:#7A7F9A;margin-top:10px;line-height:1.5">Depois de salvar, o Canva abre pedindo para você permitir. Toque em <b>Allow</b> e você volta para cá conectada.</div>',
+    [{t:'Fechar'}].concat(st.configurado&&!st.conectado?[{t:'Só autorizar',f:async function(c,fechar,b){b.disabled=true;var j=await tgCanvaApi({acao:'autorizar'});if(j.url)location.href=j.url;else{b.disabled=false;alert(j.erro||'Não consegui. Tente de novo.')}}}]:[]).concat([{t:'Salvar e conectar',p:1,f:async function(c,fechar,b){
+      var id=c.querySelector('#tgcvi').value.trim(),sec=c.querySelector('#tgcvs').value.trim();
+      if(!id||!sec){alert('Cole o Client ID e a Client secret.');return}
+      b.disabled=true;b.textContent='Salvando…';var j=await tgCanvaApi({acao:'salvar',client_id:id,client_secret:sec});
+      if(j.url){location.href=j.url}else{b.disabled=false;b.textContent='Salvar e conectar';alert(j.erro||'Não consegui salvar. Tente de novo.')}}}]));
+};
+function tgCanvaBotao(){var ig=document.querySelector('button[onclick*="TG_instagram"]');if(!ig||document.getElementById('tgcvbtn'))return;
+  var b=document.createElement('button');b.id='tgcvbtn';b.type='button';b.className=ig.className;b.setAttribute('style',ig.getAttribute('style')||'');b.textContent='🎨 Canva';b.onclick=function(){TG_canva()};ig.insertAdjacentElement('afterend',b);
+  if(CVST===null)sb.rpc('canva_status').then(function(r){CVST=r.data||{};var x=document.getElementById('tgcvbtn');if(x)x.textContent=CVST.conectado?'🎨 Canva ✓':'🎨 Conectar Canva'});
+  else b.textContent=CVST.conectado?'🎨 Canva ✓':'🎨 Conectar Canva'}
+setInterval(function(){try{tgCanvaBotao()}catch(e){}},800);
 
 // ---------- abre o sistema ----------
 async function abrir(){
