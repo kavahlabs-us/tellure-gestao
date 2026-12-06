@@ -391,7 +391,7 @@ var LN_CSS=':root{--bg:#F6F1EA;--card:#FFFDFA;--ink:#2B211C;--mute:#7A6A5F;--lin
 function lnView(){try{return (typeof P!=='undefined'&&P&&P.view)||''}catch(e){return ''}}
 function lnAplica(){
  if(!document.querySelector('#sb'))return;
- if(!document.getElementById('tgver')){var sv=document.getElementById('svst');if(sv)sv.insertAdjacentHTML('afterend','<div id="tgver" style="padding:0 10px;font-size:10.5px;color:#B5A396">versão 05/12 · 21h</div>')}
+ if(!document.getElementById('tgver')){var sv=document.getElementById('svst');if(sv)sv.insertAdjacentHTML('afterend','<div id="tgver" style="padding:0 10px;font-size:10.5px;color:#B5A396">versão 05/12 · 22h</div>')}
  if(!document.getElementById('tglinho')){var l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:wght@500;600&family=DM+Sans:wght@400;500;600;700&family=Caveat:wght@400;500&display=swap';document.head.appendChild(l);var s=document.createElement('style');s.id='tglinho';s.textContent=LN_CSS;document.head.appendChild(s)}
  // ícones finos e iguais no menu
  document.querySelectorAll('#sbnav .ni[data-v]').forEach(function(b){var k=b.getAttribute('data-v'),sv=b.querySelector('svg');if(LN_IC[k]&&sv&&sv.dataset.ln!=k){sv.innerHTML=LN_IC[k];sv.dataset.ln=k}
@@ -496,6 +496,14 @@ function tgCanvaBotao(){var ig=document.querySelector('button[onclick*="TG_insta
   if(CVST===null)sb.rpc('canva_status').then(function(r){CVST=r.data||{};var x=document.getElementById('tgcvbtn');if(x)x.textContent=CVST.conectado?'🎨 Canva ✓':'🎨 Conectar Canva'});
   else b.textContent=CVST.conectado?'🎨 Canva ✓':'🎨 Conectar Canva'}
 setInterval(function(){try{tgCanvaBotao()}catch(e){}},800);
+
+// ---------- botão "Abrir no Canva" no card do conteúdo ----------
+function tgCanvaCard(){var f=document.getElementById('ctform');if(!f)return;var lk=f.querySelector('[data-ctf="lk"]');if(!lk)return;
+  var b=f.querySelector('#tgcvopen'),u=(lk.value||'').trim(),ok=/canva\.(com|link)/i.test(u);
+  if(!ok){if(b)b.remove();return}
+  if(!b){b=document.createElement('a');b.id='tgcvopen';b.target='_blank';b.rel='noopener';b.style.cssText='display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;padding:12px;border-radius:12px;background:#2B211C;color:#F6F1EA;font-weight:600;text-decoration:none;font-size:15px';b.textContent='🎨 Abrir a arte no Canva';lk.insertAdjacentElement('afterend',b)}
+  if(b.href!==u)b.href=u}
+setInterval(function(){try{tgCanvaCard()}catch(e){}},700);
 
 // ---------- abre o sistema ----------
 async function abrir(){
