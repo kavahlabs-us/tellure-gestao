@@ -138,29 +138,28 @@ window.TG_cora=async function(semana,btn){
   if(selId&&!EST.some(function(e){return String(e.id)==selId}))selId='';
   var opc='<option value="">Sem estratégia (só o briefing)</option>'+EST.map(function(e){return '<option value="'+e.id+'"'+(String(e.id)==selId?' selected':'')+'>'+esc(e.titulo)+'</option>'}).join('')+'<option value="nova">+ Nova estratégia</option>';
   var cx=tgJanela('✨ Pedir a semana para a Cora',
-    '<div style="font-size:13px;color:#7A7F9A">Ela segue o seu briefing e a estratégia que você escolher. Se quiser, deixe também um recado só para esta semana.</div>'+
+    '<div style="font-size:13px;color:#7A7F9A">Escolha uma estratégia salva ou escreva uma nova. A Cora segue ela junto com o seu briefing.</div>'+
     '<label style="'+LB+'">Estratégia da semana</label><select id="tges" style="'+TA+';resize:none;background:#fff;-webkit-appearance:none;appearance:none">'+opc+'</select>'+
-    '<div id="tgesbox" style="display:none"><input id="tgest" type="text" maxlength="80" placeholder="Nome. Ex.: Lançamento do conjunto marrom" style="'+TA+';resize:none;margin-top:8px">'+
-    '<textarea id="tgesx" style="'+TA+';min-height:130px;margin-top:8px" placeholder="Objetivo da semana, peças em foco, tipo de conteúdo, chamada para ação…"></textarea>'+
-    '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;color:#7A7F9A;margin-top:4px"><span>Fica salva para você escolher de novo depois. Se editar aqui, a versão salva é atualizada.</span><button type="button" id="tgesdel" style="font:inherit;font-size:12px;border:0;background:none;color:#B0382A;cursor:pointer;padding:4px;flex:none">Apagar esta</button></div></div>'+
-    '<label style="'+LB+'">Recado para esta semana (opcional)</label><textarea id="tgrc" style="'+TA+';min-height:90px" placeholder="Ex.: foco no Top Pulse e no conjunto marrom; prévia da linha praia na sexta; mais Reels de treino"></textarea>'+
+    '<textarea id="tgesx" style="'+TA+';min-height:150px;margin-top:8px;display:none" placeholder="Escreva a estratégia: objetivo da semana, peças em foco, tipo de conteúdo, o que evitar…"></textarea>'+
+    '<div id="tgesrod" style="display:none;justify-content:space-between;align-items:center;gap:10px;font-size:12px;color:#7A7F9A;margin-top:4px"><span>Fica salva para escolher de novo depois.</span><button type="button" id="tgesdel" style="font:inherit;font-size:12px;border:0;background:none;color:#B0382A;cursor:pointer;padding:4px;flex:none">Apagar esta</button></div>'+
     '<label style="display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:14px;cursor:pointer"><input type="checkbox" id="tgrf" checked style="width:20px;height:20px;margin:0;flex:none"><span>Refazer os rascunhos da Cora desta semana<br><span style="color:#7A7F9A;font-size:12px">Só os que ainda estão em Roteiro e que você não editou. Os que você já mexeu ficam.</span></span></label>',
     [{t:'Cancelar'},{t:'Montar a semana',p:1,f:async function(c,fechar,b){
-      var v=c.querySelector('#tges').value,ti=c.querySelector('#tgest').value.trim(),tx=c.querySelector('#tgesx').value.trim(),id=null;
+      var v=c.querySelector('#tges').value,tx=c.querySelector('#tgesx').value.trim(),id=null;
+      var titulo=(tx.split('\n')[0]||'').slice(0,60)||'Estratégia';
       b.disabled=true;b.textContent='Salvando…';
       if(v==='nova'){
-        if(tx||ti){var ins=await sb.from('cora_estrategias').insert({titulo:ti||tx.slice(0,60),texto:tx}).select('id').single();
+        if(tx){var ins=await sb.from('cora_estrategias').insert({titulo:titulo,texto:tx}).select('id').single();
           if(ins.error){b.disabled=false;b.textContent='Montar a semana';alert('Não consegui salvar a estratégia. Tente de novo.');return}id=ins.data.id}
       }else if(v){
         id=Number(v);var e=EST.filter(function(x){return String(x.id)==v})[0];
-        if(e&&(e.titulo!==ti||e.texto!==tx)&&(ti||tx))await sb.from('cora_estrategias').update({titulo:ti||e.titulo,texto:tx,atualizado_em:new Date().toISOString()}).eq('id',id);
+        if(e&&tx&&e.texto!==tx)await sb.from('cora_estrategias').update({texto:tx,atualizado_em:new Date().toISOString()}).eq('id',id);
       }
       await sb.from('cora_briefing').update({estrategia_id:id}).eq('id',1);
-      var rc=c.querySelector('#tgrc').value,rf=c.querySelector('#tgrf').checked;fechar();tgCoraRodar(semana,btn,rc,rf,id)}}]);
-  var se=cx.querySelector('#tges'),bx=cx.querySelector('#tgesbox'),ti=cx.querySelector('#tgest'),tx=cx.querySelector('#tgesx'),del=cx.querySelector('#tgesdel');
-  function mostra(){var v=se.value;if(!v){bx.style.display='none';return}bx.style.display='block';
-    if(v==='nova'){ti.value='';tx.value='';del.style.display='none';ti.focus()}
-    else{var e=EST.filter(function(x){return String(x.id)==v})[0]||{};ti.value=e.titulo||'';tx.value=e.texto||'';del.style.display=''}}
+      var rf=c.querySelector('#tgrf').checked;fechar();tgCoraRodar(semana,btn,'',rf,id)}}]);
+  var se=cx.querySelector('#tges'),tx=cx.querySelector('#tgesx'),rod=cx.querySelector('#tgesrod'),del=cx.querySelector('#tgesdel');
+  function mostra(){var v=se.value;if(!v){tx.style.display='none';rod.style.display='none';return}tx.style.display='block';rod.style.display='flex';
+    if(v==='nova'){tx.value='';del.style.display='none';tx.focus()}
+    else{var e=EST.filter(function(x){return String(x.id)==v})[0]||{};tx.value=e.texto||'';del.style.display=''}}
   se.onchange=mostra;mostra();
   del.onclick=async function(){var v=se.value;if(!v||v==='nova')return;if(!confirm('Apagar esta estratégia salva?'))return;
     var r=await sb.from('cora_estrategias').delete().eq('id',Number(v));if(r.error){alert('Não consegui apagar.');return}
@@ -391,7 +390,7 @@ var LN_CSS=':root{--bg:#F6F1EA;--card:#FFFDFA;--ink:#2B211C;--mute:#7A6A5F;--lin
 function lnView(){try{return (typeof P!=='undefined'&&P&&P.view)||''}catch(e){return ''}}
 function lnAplica(){
  if(!document.querySelector('#sb'))return;
- if(!document.getElementById('tgver')){var sv=document.getElementById('svst');if(sv)sv.insertAdjacentHTML('afterend','<div id="tgver" style="padding:0 10px;font-size:10.5px;color:#B5A396">versão 05/12 · 22h</div>')}
+ if(!document.getElementById('tgver')){var sv=document.getElementById('svst');if(sv)sv.insertAdjacentHTML('afterend','<div id="tgver" style="padding:0 10px;font-size:10.5px;color:#B5A396">versão 05/12 · 23h</div>')}
  if(!document.getElementById('tglinho')){var l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:wght@500;600&family=DM+Sans:wght@400;500;600;700&family=Caveat:wght@400;500&display=swap';document.head.appendChild(l);var s=document.createElement('style');s.id='tglinho';s.textContent=LN_CSS;document.head.appendChild(s)}
  // ícones finos e iguais no menu
  document.querySelectorAll('#sbnav .ni[data-v]').forEach(function(b){var k=b.getAttribute('data-v'),sv=b.querySelector('svg');if(LN_IC[k]&&sv&&sv.dataset.ln!=k){sv.innerHTML=LN_IC[k];sv.dataset.ln=k}
